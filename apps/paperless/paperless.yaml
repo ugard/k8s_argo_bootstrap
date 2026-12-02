@@ -137,6 +137,8 @@ spec:
           value: "true"
         - name: PAPERLESS_CONSUMER_POLLING
           value: "15"
+        - name: PAPERLESS_CONSUMER_POLLING_RETRY_COUNT
+          value: "20"   # 20 x 5s = 100s for slow SFTP uploads from the scanner
         - name: PAPERLESS_AUTO_LOGIN_USERNAME
           value: "admin"
         - name: PAPERLESS_URL
