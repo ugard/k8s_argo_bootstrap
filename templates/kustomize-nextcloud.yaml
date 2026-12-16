@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kustomize-nextcloud
+  namespace: argocd
+spec:
+  destination:
+    namespace: nextcloud
+    server: {{ .Values.spec.destination.server }}
+  project: default
+  source:
+    path: apps/nextcloud
+    repoURL: {{ .Values.spec.source.repoURL }}
+    targetRevision: {{ .Values.spec.source.targetRevision }}

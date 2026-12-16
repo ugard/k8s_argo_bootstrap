@@ -134,6 +134,23 @@ spec:
     storageLocation: garage
     ttl: 720h0m0s
 ---
+# baza (kalendarze, zadania) idzie w postgres-backup; tu PVC z config.php i appkami
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: nextcloud-backup
+  namespace: velero
+  annotations:
+    healthchecks.ugard.win/ping-url: http://healthchecks.healthchecks.svc.cluster.local/ping/70f6ab19-e7ba-4139-8962-41a73be40e69
+spec:
+  schedule: "30 5 * * *"
+  template:
+    includedNamespaces:
+      - nextcloud
+    snapshotMoveData: true
+    storageLocation: garage
+    ttl: 720h0m0s
+---
 apiVersion: velero.io/v1
 kind: Schedule
 metadata:

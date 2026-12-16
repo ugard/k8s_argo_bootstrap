@@ -1,0 +1,16 @@
+# /var/www/html: kod Nextclouda (kopiowany z obrazu przy instalacji/upgradzie),
+# config.php, appki z app store i data/ (przy samym kalendarzu prawie puste -
+# kalendarze i zadania siedzą w bazie).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nextcloud-html
+  namespace: nextcloud
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: rook-ceph-block
+  volumeMode: Filesystem

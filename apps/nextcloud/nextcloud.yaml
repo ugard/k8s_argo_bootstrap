@@ -1,0 +1,165 @@
+# Nextcloud tylko jako kalendarz + zadania (CalDAV dla telefonu).
+# - przeglądarka: SSO przez Authelię (user_oidc), konfiguracja w hooks.configmap.yaml
+# - telefon (DAVx5 / iOS): https://nextcloud.ugard.win/remote.php/dav + hasło
+#   aplikacji z Ustawienia -> Bezpieczeństwo (osobne per urządzenie, odwoływalne)
+# - upgrade: podbij tag obrazu o JEDEN major naraz (entrypoint robi occ upgrade)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nextcloud
+  template:
+    metadata:
+      labels:
+        app: nextcloud
+    spec:
+      # obraz startuje jako root (rsync kodu do /var/www/html, apache), procesy
+      # PHP chodzą jako www-data (33)
+      securityContext:
+        fsGroup: 33
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: nextcloud
+        image: nextcloud:35.0.4-apache
+        ports:
+        - containerPort: 80
+          name: http
+        envFrom:
+        # POSTGRES_USER, POSTGRES_PASSWORD, NEXTCLOUD_ADMIN_USER, NEXTCLOUD_ADMIN_PASSWORD
+        - secretRef:
+            name: nextcloud
+        # OIDC_CLIENT_SECRET (czyta go hook 10-setup.sh)
+        - secretRef:
+            name: nextcloud-oidc
+        env:
+        - name: TZ
+          value: "Europe/Warsaw"
+        - name: POSTGRES_HOST
+          value: postgres.postgres
+        - name: POSTGRES_DB
+          value: nextcloud
+        - name: NEXTCLOUD_TRUSTED_DOMAINS
+          value: nextcloud.ugard.win
+        # traefik -> pod idzie z sieci podów
+        - name: TRUSTED_PROXIES
+          value: "10.244.0.0/16"
+        - name: OVERWRITEPROTOCOL
+          value: https
+        - name: OVERWRITEHOST
+          value: nextcloud.ugard.win
+        - name: OVERWRITECLIURL
+          value: https://nextcloud.ugard.win
+        - name: PHP_MEMORY_LIMIT
+          value: 512M
+        volumeMounts:
+        - name: html
+          mountPath: /var/www/html
+        - name: hooks
+          mountPath: /docker-entrypoint-hooks.d/before-starting
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+        # pierwsza instalacja + appki z app store trwają kilka minut
+        startupProbe:
+          httpGet:
+            path: /status.php
+            port: 80
+            httpHeaders:
+            - name: Host
+              value: nextcloud.ugard.win
+          periodSeconds: 10
+          failureThreshold: 60
+        livenessProbe:
+          httpGet:
+            path: /status.php
+            port: 80
+            httpHeaders:
+            - name: Host
+              value: nextcloud.ugard.win
+          periodSeconds: 30
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /status.php
+            port: 80
+            httpHeaders:
+            - name: Host
+              value: nextcloud.ugard.win
+          periodSeconds: 10
+          timeoutSeconds: 5
+      # background jobs (przypomnienia, sprzątanie) - crontab www-data z obrazu,
+      # cron.php co 5 min. Sidecar, bo PVC jest RWO.
+      - name: cron
+        image: nextcloud:35.0.4-apache
+        command: ["/cron.sh"]
+        env:
+        - name: TZ
+          value: "Europe/Warsaw"
+        volumeMounts:
+        - name: html
+          mountPath: /var/www/html
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 512Mi
+      volumes:
+      - name: html
+        persistentVolumeClaim:
+          claimName: nextcloud-html
+      - name: hooks
+        configMap:
+          name: nextcloud-hooks
+          defaultMode: 0755
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 80
+  selector:
+    app: nextcloud
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-cloudflare"
+spec:
+  rules:
+  - host: nextcloud.ugard.win
+    http:
+      paths:
+        - path: "/"
+          pathType: Prefix
+          backend:
+            service:
+              name: nextcloud
+              port:
+                number: 80
+  tls:
+  - hosts:
+    - nextcloud.ugard.win
+    secretName: tls-nextcloud-ingress-http
