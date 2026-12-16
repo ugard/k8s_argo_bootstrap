@@ -1,5 +1,5 @@
 # Nextcloud tylko jako kalendarz + zadania (CalDAV dla telefonu).
-# - przeglądarka: SSO przez Authelię (user_oidc), konfiguracja w hooks.configmap.yaml
+# - przeglądarka: SSO przez Authelię (user_oidc), konfiguracja w hooks/10-setup.sh
 # - telefon (DAVx5 / iOS): https://nextcloud.ugard.win/remote.php/dav + hasło
 #   aplikacji z Ustawienia -> Bezpieczeństwo (osobne per urządzenie, odwoływalne)
 # - upgrade: podbij tag obrazu o JEDEN major naraz (entrypoint robi occ upgrade)
@@ -147,6 +147,9 @@ metadata:
   namespace: nextcloud
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-cloudflare"
+    # tylko HTTPS: hasła aplikacji (Basic) z telefonów nie mogą iść po HTTP
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: nextcloud-dav-redirect@kubernetescrd
 spec:
   rules:
   - host: nextcloud.ugard.win
@@ -163,3 +166,16 @@ spec:
   - hosts:
     - nextcloud.ugard.win
     secretName: tls-nextcloud-ingress-http
+---
+# /.well-known/caldav|carddav -> /remote.php/dav/. Apache z obrazu robi to sam,
+# ale z http:// w Location (nie wie, że przed nim jest TLS).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: dav-redirect
+  namespace: nextcloud
+spec:
+  redirectRegex:
+    regex: "^https?://[^/]+/\\.well-known/(cal|card)dav"
+    replacement: "https://nextcloud.ugard.win/remote.php/dav/"
+    permanent: true

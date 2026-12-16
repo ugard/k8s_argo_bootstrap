@@ -165,7 +165,7 @@ identity_providers:
         userinfo_signed_response_alg: none
         token_endpoint_auth_method: client_secret_basic
       # Nextcloud (appka user_oidc): provider zakłada hook w
-      # apps/nextcloud/hooks.configmap.yaml. Telefony (CalDAV) nie idą przez OIDC,
+      # apps/nextcloud/hooks/10-setup.sh. Telefony (CalDAV) nie idą przez OIDC,
       # tylko hasła aplikacji Nextclouda.
       - client_id: nextcloud
         client_name: Nextcloud

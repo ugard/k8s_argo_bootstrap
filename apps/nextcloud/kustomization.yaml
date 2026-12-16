@@ -7,5 +7,10 @@ resources:
   # scripts/create-oidc-client-secret.sh nextcloud nextcloud nextcloud-oidc OIDC_CLIENT_SECRET apps/nextcloud/sealed_secret_oidc.yaml
   - sealed_secret_oidc.yaml
   - nextcloud.pvc.yaml
-  - hooks.configmap.yaml
   - nextcloud.yaml
+# hash w nazwie -> zmiana hooka restartuje poda (hook odpala się przy starcie)
+configMapGenerator:
+  - name: nextcloud-hooks
+    namespace: nextcloud
+    files:
+      - hooks/10-setup.sh
