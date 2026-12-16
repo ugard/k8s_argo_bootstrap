@@ -8,11 +8,15 @@ spec:
   sources:
   - chart: cert-manager
     repoURL: https://charts.jetstack.io
-    targetRevision: v1.16.5
+    targetRevision: v1.17.4
     helm:
       releaseName: cert-manager
       valuesObject:
-        installCRDs: true
+        # installCRDs jest deprecated; keep = CRD (i wszystkie certy) przeżywają
+        # usunięcie charta/aplikacji
+        crds:
+          enabled: true
+          keep: true
         prometheus:
           enabled: true
           servicemonitor:
