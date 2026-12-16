@@ -67,8 +67,8 @@ sonarr, spoolman, stella (stella-scope), syncthing, vault (vaultwarden). Also `p
 | metallb (`helm-metallb`) | metallb-system | helm+kustomize | chart 0.15.3 + `apps/metallb` pools/ads |
 
 ## Cert-manager
-- `helm-cert-manager` (namespace `cert-manager2`): jetstack cert-manager v1.16.1,
-  installCRDs, prometheus servicemonitor, DNS01 recursive nameservers 1.1.1.1/8.8.8.8.
+- `helm-cert-manager` (namespace `cert-manager2`): jetstack cert-manager v1.21.3,
+  crds.enabled+keep, prometheus servicemonitor, DNS01 recursive nameservers 1.1.1.1/8.8.8.8.
 - `apps/cert-manager`: cloudflare-secret, cluster-issuers.
 
 ## Monitoring / observability
