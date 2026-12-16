@@ -44,8 +44,7 @@ sonarr, spoolman, stella (stella-scope), syncthing, vault (vaultwarden). Also `p
 
 ## TLS / certificates
 - `cert-manager` (jetstack) installed in namespace `cert-manager2`, with a
-  Cloudflare-based `letsencrypt-cloudflare` ClusterIssuer and a **dynu** DNS01 webhook
-  (`cert-manager-webhook-dynu`, `apps/cert-manager/dynu-webhook`).
+  Cloudflare-based `letsencrypt-cloudflare` ClusterIssuer (dynu webhook removed 2026-12-16).
 - Most public ingresses annotate `cert-manager.io/cluster-issuer: letsencrypt-cloudflare`
   and use ingressClassName `kustomize-traefik`.
 
@@ -70,9 +69,7 @@ sonarr, spoolman, stella (stella-scope), syncthing, vault (vaultwarden). Also `p
 ## Cert-manager
 - `helm-cert-manager` (namespace `cert-manager2`): jetstack cert-manager v1.16.1,
   installCRDs, prometheus servicemonitor, DNS01 recursive nameservers 1.1.1.1/8.8.8.8.
-- `helm-cert-manager-webhook` (`cert-manager-webhook-dynu`): dynu DNS01 webhook from
-  `apps/cert-manager/dynu-webhook`.
-- `apps/cert-manager`: cloudflare-secret, sealed-secret, cluster-issuers.
+- `apps/cert-manager`: cloudflare-secret, cluster-issuers.
 
 ## Monitoring / observability
 | App (template) | Namespace | Type | Notes |
