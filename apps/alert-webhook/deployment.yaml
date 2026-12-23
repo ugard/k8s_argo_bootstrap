@@ -28,7 +28,7 @@ spec:
       containers:
       - name: webhook
         # Rust, źródło: git.ugard.win/lkrzyzak/alert-webhook (build: Drone CI)
-        image: registry.ugard.win/alert-webhook:b6e11e24
+        image: registry.ugard.win/alert-webhook:ea80af18
         ports:
         - containerPort: 5000
         env:

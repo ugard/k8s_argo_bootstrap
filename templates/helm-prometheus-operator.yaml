@@ -25,6 +25,11 @@ spec:
       valuesObject:
         defaultRules:
           create: true
+          # zastapione wlasnymi wersjami w manifests/prometheus-rules/workloads.yaml
+          disabled:
+            KubeDeploymentReplicasMismatch: true
+            KubeStatefulSetReplicasMismatch: true
+            NodeMemoryHighUtilization: true
           rules:
             # control-plane components not scraped on this cluster
             etcd: false

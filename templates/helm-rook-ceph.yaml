@@ -87,7 +87,19 @@ spec:
         monitoring:
           enabled: true
           createPrometheusRules: true
+          prometheusRuleOverrides:
+            # pojedynczy nieudany scrape mgr gasil i ponownie odpalal alert (~20 wiadomosci/dobe)
+            CephHealthWarning:
+              expr: max by (namespace, cluster) (last_over_time(ceph_health_status[10m])) == 1
+            # domyslnie bez "for": kazdy krotki skok ruchu (np. backup) wysylal wiadomosc
+            CephNodeNetworkPacketDrops:
+              for: 15m
         cephClusterSpec:
+          cephConfig:
+            mon:
+              # /var dzielone z obrazami kontenerow, kubelet sprzata je dopiero przy 85% zajetosci;
+              # domyslne 30% wolnego dawalo staly HEALTH_WARN
+              mon_data_avail_warn: "15"
           # cephVersion:
           #   image: quay.io/ceph/ceph:v18.2.2
           cleanupPolicy:

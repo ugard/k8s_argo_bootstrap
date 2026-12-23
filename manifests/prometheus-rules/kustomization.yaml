@@ -5,3 +5,4 @@ resources:
   - backup.yaml
   - zfs.yaml
   - boiler.yaml
+  - workloads.yaml

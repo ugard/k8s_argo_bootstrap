@@ -1,0 +1,72 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: workload-alerts
+  namespace: monitoring
+  labels:
+    prometheus: kube-prometheus-stack
+    release: prometheus
+spec:
+  groups:
+  # Zamienniki regul z charta (wylaczone w defaultRules.disabled). Wartoscia
+  # wyrazenia jest liczba dostepnych replik. Annotacja "headline" zastepuje
+  # w alert-webhook cala tresc wiadomosci.
+  - name: workloads
+    rules:
+    - alert: KubeDeploymentReplicasMismatch
+      expr: |
+        (
+          kube_deployment_status_replicas_available{job="kube-state-metrics"}
+            < kube_deployment_spec_replicas{job="kube-state-metrics"}
+        ) and (
+          changes(kube_deployment_status_replicas_updated{job="kube-state-metrics"}[10m]) == 0
+        )
+      for: 15m
+      labels:
+        severity: critical
+      annotations:
+        headline: >-
+          {{ $labels.deployment | reReplaceAll "^kustomize-" "" | toUpper }}
+          {{ if eq $value 0.0 }}NIE DZIAŁA{{ else }}DZIAŁA CZĘŚCIOWO{{ end }}!
+          Dostępne repliki: {{ $value }} z {{ with printf "kube_deployment_spec_replicas{namespace='%s',deployment='%s'}" $labels.namespace $labels.deployment | query }}{{ . | first | value }}{{ end }},
+          od ponad 15 min. Sprawdź: kubectl -n {{ $labels.namespace }} get pods
+        summary: "{{ $labels.deployment }}: brakuje replik"
+        description: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} od ponad 15 minut ma mniej dostępnych replik niż powinien."
+    - alert: KubeStatefulSetReplicasMismatch
+      expr: |
+        (
+          kube_statefulset_status_replicas_ready{job="kube-state-metrics"}
+            < kube_statefulset_replicas{job="kube-state-metrics"}
+        ) and (
+          changes(kube_statefulset_status_replicas_updated{job="kube-state-metrics"}[10m]) == 0
+        )
+      for: 15m
+      labels:
+        severity: critical
+      annotations:
+        headline: >-
+          {{ $labels.statefulset | reReplaceAll "^kustomize-" "" | toUpper }}
+          {{ if eq $value 0.0 }}NIE DZIAŁA{{ else }}DZIAŁA CZĘŚCIOWO{{ end }}!
+          Gotowe repliki: {{ $value }} z {{ with printf "kube_statefulset_replicas{namespace='%s',statefulset='%s'}" $labels.namespace $labels.statefulset | query }}{{ . | first | value }}{{ end }},
+          od ponad 15 min. Sprawdź: kubectl -n {{ $labels.namespace }} get pods
+        summary: "{{ $labels.statefulset }}: brakuje replik"
+        description: "StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} od ponad 15 minut ma mniej gotowych replik niż powinien."
+  - name: node-memory
+    rules:
+    # MemAvailable nie wlicza ARC ZFS, ktory jadro oddaje pod presja pamieci,
+    # wiec regula z charta migala na wezle z pula ZFS.
+    - alert: NodeMemoryHighUtilization
+      expr: |
+        100 - 100 * (
+          node_memory_MemAvailable_bytes{job="node-exporter"}
+          + (
+              clamp_min(node_zfs_arc_size{job="node-exporter"} - node_zfs_arc_c_min{job="node-exporter"}, 0)
+              or node_memory_MemTotal_bytes{job="node-exporter"} * 0
+            )
+        ) / node_memory_MemTotal_bytes{job="node-exporter"} > 90
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Kończy się pamięć (bez cache ZFS): {{ $value | printf \"%.0f\" }}% zajęte"
+        description: "Węzeł {{ $labels.instance }} od 15 minut ma ponad 90% zajętej pamięci, nie licząc cache ZFS (ARC), który można zwolnić."

@@ -8,6 +8,7 @@ spec:
   - ReadWriteOnce
   resources:
     requests:
-      storage: 10Gi
+      # max_db_mb (8 GiB) liczy sie osobno dla kazdej z dwoch drukarek
+      storage: 20Gi
   storageClassName: rook-ceph-block
   volumeMode: Filesystem
