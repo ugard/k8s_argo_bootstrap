@@ -62,3 +62,34 @@ spec:
           ogrzewanie moze dzialac). Sprawdz: pod otgw w ns hass (logi, czy widzi dongle USB/FTDI
           na RPi), broker deploy/mosquitto w ns hass, kontener otgw poda mqtt2prometheus w ns
           monitoring, oraz czy termostat jest podlaczony do OTGW (bez termostatu nie ma zapytan T).
+    # Przegrzewanie domu. SAT bierze najwiekszy brak (cel - temp.) z pokoi, wiec
+    # jeden zawyzony cel Better Thermostat grzeje caly dom (2026-12: Sypialnia
+    # cel 25, woda 55 st.). Cele sa <= 20, wiec 23 st. ze sredniej 6h przy
+    # pracujacym CO to nie slonce, tylko sterowanie. Lazienki pominiete
+    # (podlogowka, kapiele). Kalibracja na historii 2026-12-18..27.
+    - alert: HeatingRoomOverheated
+      expr: >-
+        max by (room) (avg_over_time(z2m_temperature_celsius{job="mqtt2prometheus",kind="th01",room!~"lazienka.*"}[6h])) > 23
+        and on ()
+        (max(avg_over_time(otgw_ch_active{job="mqtt2prometheus"}[6h])) > 0.2)
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "Za cieplo: {{ $labels.room }} {{ $value | printf \"%.1f\" }} C, a kociol dalej grzeje"
+        description: >-
+          Srednia z 6 h w pokoju {{ $labels.room }} to {{ $value | printf "%.1f" }} C, a CO w tym czasie pracowalo.
+          Sprawdz w HA: 1) atrybuty error i error_source na climate.living_room (SAT) - ktory pokoj zada ciepla;
+          2) cel Better Thermostat tego pokoju (climate.sypiania, climate.dziewczyny; ustalone 20 C);
+          3) zadana na fizycznym termostacie (otgw_room_setpoint_celsius).
+    - alert: ThermostatSetpointTooHigh
+      expr: max(otgw_room_setpoint_celsius{job="mqtt2prometheus"}) > 24
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "Termostat w holu ustawiony na {{ $value | printf \"%.1f\" }} C"
+        description: >-
+          Zadana na fizycznym termostacie (Celcia 20) od ponad godziny przekracza 24 C. Gdy SAT nie steruje
+          kotlem, termostat bedzie grzal bez ograniczen (tak bylo 2026-10-09). Normalnie stoi na 15 C;
+          przestaw go recznie.
