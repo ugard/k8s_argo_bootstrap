@@ -7,6 +7,7 @@ namespace: monitoring
 resources:
   - namespace.yaml
   - ntfy.sealed-secret.yaml
+  - grafana-oidc.sealed-secret.yaml
   - grafana-dashboard-disk.yaml
   - grafana-dashboard-heating.yaml
   - grafana-dashboard-hubble.yaml

@@ -45,6 +45,34 @@ spec:
         grafana:
           enabled: true
           defaultDashboardsEnabled: false
+          # SSO przez Authelię (client "grafana-prom" w apps/authelia/configuration.yml).
+          # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, z scripts/create-oidc-client-secret.sh
+          # (apps/monitoring/grafana-oidc.sealed-secret.yaml)
+          envFromSecret: grafana-prom-oidc
+          grafana.ini:
+            server:
+              root_url: https://prom.ugard.win
+            auth:
+              # od razu do Authelii; lokalny login: /login?disableAutoLogin
+              oauth_auto_login: true
+              signout_redirect_url: https://auth.ugard.win/logout
+            auth.generic_oauth:
+              enabled: true
+              name: Authelia
+              icon: signin
+              client_id: grafana-prom
+              scopes: openid profile email groups
+              empty_scopes: false
+              auth_url: https://auth.ugard.win/api/oidc/authorization
+              token_url: https://auth.ugard.win/api/oidc/token
+              api_url: https://auth.ugard.win/api/oidc/userinfo
+              login_attribute_path: preferred_username
+              groups_attribute_path: groups
+              name_attribute_path: name
+              use_pkce: true
+              # lldap_admin -> Admin (+ Grafana server admin), reszta -> Viewer
+              role_attribute_path: contains(groups[*], 'lldap_admin') && 'GrafanaAdmin' || 'Viewer'
+              allow_assign_grafana_admin: true
           ingress:
             enabled: true
 
