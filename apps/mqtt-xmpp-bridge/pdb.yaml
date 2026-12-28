@@ -8,7 +8,8 @@ metadata:
     app.kubernetes.io/component: bridge
     app.kubernetes.io/part-of: mqtt-xmpp-bridge
 spec:
-  minAvailable: 1
+  # jedna replika: minAvailable: 1 blokowałoby każdy drain węzła
+  maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: xmpp-omemo-core

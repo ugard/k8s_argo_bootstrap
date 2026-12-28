@@ -49,9 +49,10 @@ spec:
           value: nextcloud
         - name: NEXTCLOUD_TRUSTED_DOMAINS
           value: nextcloud.ugard.win
-        # traefik -> pod idzie z sieci podów
+        # traefik -> pod idzie z sieci podów: 10.244 = Flannel, 10.245 = Cilium
+        # (po migracji CNI usunąć 10.244, issue #10)
         - name: TRUSTED_PROXIES
-          value: "10.244.0.0/16"
+          value: "10.244.0.0/16 10.245.0.0/16"
         - name: OVERWRITEPROTOCOL
           value: https
         - name: OVERWRITEHOST
