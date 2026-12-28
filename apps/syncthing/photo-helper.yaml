@@ -1,0 +1,36 @@
+# Helper jako drugi kontener poda syncthinga (wolumen ZFS jest RWO, osobny pod by go nie zamontował).
+# Włączenie: odkomentuj wpisy w kustomization.yaml, gdy istnieją obraz i sekret photo-helper.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: photo-helper
+  namespace: syncthing
+data:
+  config.yaml: |
+    name: syncthing
+    server: http://photo-web.photo-web.svc.cluster.local:8095
+    garage: garage:photos
+    state_dir: /state
+    scan_hours: 12
+    sources:
+      telefony:
+        kind: dir
+        label: Telefony (syncthing)
+        path: [/sync/Sm-a52s-camers, /sync/moto_g60_aparat, /sync/pioto_Aparat]
+        since: 2026-01-01        # starsze tylko ręcznie, z datą „od” na stronie
+        every_hours: 6           # sam wysyła nowe zdjęcia do inboxa
+    locations:
+      # hash: nazwy z telefonu nie mają CRC; pierwszy skan czyta wszystkie pliki, kolejne tylko nowe
+      syncthing: {path: /sync, kind: syncthing, hash: true, dirs: [Sm-a52s-camers, moto_g60_aparat, pioto_Aparat]}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: photo-helper-state
+  namespace: syncthing
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: rook-ceph-block

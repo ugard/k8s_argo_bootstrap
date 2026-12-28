@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: syncthing
+  namespace: syncthing
+spec:
+  # oba wolumeny są RWO
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      initContainers:
+      - name: photo-helper-chown
+        image: registry.ugard.win/photo-web:latest
+        command: ["chown", "1000:1000", "/state"]
+        securityContext: {runAsUser: 0}
+        volumeMounts:
+        - {name: photo-helper-state, mountPath: /state}
+      containers:
+      - name: photo-helper
+        image: registry.ugard.win/photo-web:latest
+        command: ["photo-helper", "-c", "/config/config.yaml", "agent"]
+        # PHOTOWEB_TOKEN i klucze garage, jak w ns photo-web
+        envFrom:
+        - secretRef: {name: photo-helper}
+        env:
+        - {name: TZ, value: "Europe/Warsaw"}
+        - {name: RCLONE_CONFIG_GARAGE_TYPE, value: "s3"}
+        - {name: RCLONE_CONFIG_GARAGE_PROVIDER, value: "Other"}
+        - {name: RCLONE_CONFIG_GARAGE_REGION, value: "garage"}
+        - {name: RCLONE_CONFIG_GARAGE_ENDPOINT, value: "http://garage.garage.svc.cluster.local:3900"}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        resources:
+          requests: {cpu: 20m, memory: 96Mi}
+          limits: {memory: 768Mi}
+        volumeMounts:
+        - {name: syncthing-data, mountPath: /sync, readOnly: true}
+        - {name: photo-helper-config, mountPath: /config}
+        - {name: photo-helper-state, mountPath: /state}
+      volumes:
+      - name: photo-helper-config
+        configMap: {name: photo-helper}
+      - name: photo-helper-state
+        persistentVolumeClaim: {claimName: photo-helper-state}

@@ -3,4 +3,9 @@ kind: Kustomization
 resources:
   - syncthing.yaml
   - syncthing.pvc.yaml
-  
+  # photo-helper (import zdjęć z telefonów do photo-web). Odkomentuj dopiero, gdy obraz photo-web i sekret
+# photo-helper istnieją: niedziałający kontener zdejmuje też syncthinga (pod nie jest Ready)
+#   - sealed_secret_photo_helper.yaml
+#   - photo-helper.yaml
+# patches:
+#   - path: photo-helper-patch.yaml
