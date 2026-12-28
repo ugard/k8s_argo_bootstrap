@@ -1,0 +1,24 @@
+# Cilium 1.20.6 obok Flannela (issue #10, etap 1). Pody zostają na Flannelu.
+kubeProxyReplacement: false
+k8sServiceHost: localhost
+k8sServicePort: 7445
+routingMode: tunnel
+tunnelProtocol: vxlan
+tunnelPort: 8473  # Flannel używa 4789
+# karty fizyczne: 6wr end0, 83s eno1, 95t/i8d enp2s0, k1y enp3s0 (jawnie, żeby nie wziął tailscale0)
+devices: [end0, eno1, enp2s0, enp3s0]
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList: ["10.245.0.0/16"]
+cni: {customConf: true, uninstall: false}
+policyEnforcementMode: never
+bpf: {hostLegacyRouting: true, masquerade: false}
+operator:
+  replicas: 1
+  unmanagedPodWatcher: {restart: false}
+cgroup: {autoMount: {enabled: false}, hostRoot: /sys/fs/cgroup}
+securityContext:
+  capabilities:
+    ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
