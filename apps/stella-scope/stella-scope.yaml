@@ -35,9 +35,9 @@ spec:
         image: alpine:3.23
         env:
         - name: VERSION
-          value: "0.6.3"
+          value: "0.6.4"
         - name: SHA256
-          value: "9236dcf8f5927a07c53bfd596e5ce1dc0b623b1423c4f80ac87d5bea55dfb178"
+          value: "815c85c8e7fe863d208ad63a68c4ad19897abdca65530d9697b7ba731197ed93"
         command:
         - sh
         - -ec
@@ -60,7 +60,7 @@ spec:
         image: debian:trixie-slim
         env:
         - name: VERSION
-          value: "0.6.3"
+          value: "0.6.4"
         command:
         - sh
         - -ec
@@ -90,7 +90,7 @@ spec:
       containers:
       - name: stella-scope
         image: debian:trixie-slim
-        command: ["/data/bin/stella-scope-0.6.3", "--config", "/data/config/stella-scope.json"]
+        command: ["/data/bin/stella-scope-0.6.4", "--config", "/data/config/stella-scope.json"]
         workingDir: /data
         env:
         - name: TZ
