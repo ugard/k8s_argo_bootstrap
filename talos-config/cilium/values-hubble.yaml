@@ -1,0 +1,38 @@
+# Hubble: podgląd na żywo (UI) + historia krawędzi w Prometheus (dashboard "Kto z kim gada").
+# Nakładka na values-etap1.yaml, zawsze podawać oba pliki.
+updateStrategy:
+  rollingUpdate: {maxUnavailable: 1}  # agent po agencie
+hubble:
+  eventBufferCapacity: "16383"  # domyślne 4095 to na 83s ok. 10 s ruchu
+  relay:
+    enabled: true
+    resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 256Mi}}
+  ui:
+    enabled: true
+    frontend:
+      resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 128Mi}}
+    backend:
+      resources: {requests: {cpu: 5m, memory: 32Mi}, limits: {memory: 256Mi}}
+    ingress:
+      enabled: true
+      className: kustomize-traefik
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+        # Hubble UI nie ma własnego logowania - SSO przez Authelię
+        traefik.ingress.kubernetes.io/router.middlewares: authelia-forwardauth@kubernetescrd
+      hosts: [hubble.ugard.win]
+      tls:
+        - secretName: tls-hubble-ingress-http
+          hosts: [hubble.ugard.win]
+  metrics:
+    # "app" z etykiet poda, bo nazwę workloadu agent zna tylko dla podów na swoim węźle.
+    # reserved:kube-apiserver = dowolny węzeł (wszystkie są control-plane), też sondy kubeleta.
+    enabled:
+      # krawędzie: kto -> do kogo, port. Bez odpowiedzi i bez odrzuconych.
+      - port-distribution:sourceContext=app|workload-name|pod-name|reserved-identity;destinationContext=app|workload-name|pod-name|reserved-identity;labelsContext=source_namespace,destination_namespace,traffic_direction
+      # poza klaster: adres docelowy (nazwa DNS dopiero po włączeniu podglądu DNS)
+      - flows-to-world:any-drop;port;sourceContext=app|workload-name|pod-name|reserved-identity;destinationContext=dns|ip;labelsContext=source_namespace
+      - drop:sourceContext=app|workload-name|pod-name|reserved-identity;destinationContext=app|workload-name|pod-name|reserved-identity;labelsContext=source_namespace,destination_namespace,traffic_direction
+    serviceMonitor:
+      enabled: true
+      interval: 30s

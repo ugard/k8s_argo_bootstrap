@@ -57,3 +57,15 @@ Uwagi z produkcji:
 - Aplikacja, która wstanie przed Postgresem, może zawisnąć (Sonarr): skasować pod.
 - Po migracji sprawdzić pody `Pending`: na 83s i k1y kończy się CPU w `requests`.
 - i8d wstaje dłużej niż pozostałe, a Jellyfin, Garage, Syncthing i rTorrent nie działają do jego powrotu.
+
+## Hubble: kto z kim gada (wdrożone 2026-12-28)
+Od teraz każdy `helm upgrade` z oboma plikami, inaczej Hubble UI i metryki znikną:
+```bash
+helm upgrade cilium cilium --repo https://helm.cilium.io --version 1.20.6 \
+  -n kube-system -f values-etap1.yaml -f values-hubble.yaml
+```
+- na żywo: https://hubble.ugard.win (Authelia)
+- historia (retencja Prometheusa, do 10 dni): dashboard „Kto z kim gada (Hubble)” na https://prom.ugard.win,
+  źródło w `apps/monitoring/grafana-dashboard-hubble.yaml`
+- pody z `hostNetwork` są widoczne jako węzeł (`reserved:kube-apiserver`), nie jako osobne workloady
+- metryki na porcie 9965 węzłów są bez logowania, jak node-exporter

@@ -1,0 +1,819 @@
+# Wymaga metryk Hubble: talos-config/cilium/values-hubble.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-hubble
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  hubble.json: |
+    {
+      "title": "Kto z kim gada (Hubble)",
+      "uid": "hubble-who-talks",
+      "tags": [
+        "cilium",
+        "hubble",
+        "network"
+      ],
+      "timezone": "browser",
+      "editable": true,
+      "refresh": "5m",
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "schemaVersion": 39,
+      "annotations": {
+        "list": []
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "ns",
+            "label": "Namespace",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "multi": true,
+            "includeAll": true,
+            "allValue": ".*",
+            "refresh": 2,
+            "sort": 1,
+            "query": {
+              "query": "label_values({__name__=\"hubble_port_distribution_total\",source_namespace!=\"\"}, source_namespace)",
+              "refId": "ns"
+            },
+            "current": {
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            }
+          },
+          {
+            "name": "hide_src",
+            "label": "Ukryj źródła",
+            "type": "custom",
+            "multi": true,
+            "includeAll": false,
+            "query": "reserved:kube-apiserver,reserved:remote-node,reserved:host,reserved:health,prometheus",
+            "options": [
+              {
+                "text": "reserved:kube-apiserver",
+                "value": "reserved:kube-apiserver",
+                "selected": true
+              },
+              {
+                "text": "reserved:remote-node",
+                "value": "reserved:remote-node",
+                "selected": true
+              },
+              {
+                "text": "reserved:host",
+                "value": "reserved:host",
+                "selected": true
+              },
+              {
+                "text": "reserved:health",
+                "value": "reserved:health",
+                "selected": true
+              },
+              {
+                "text": "prometheus",
+                "value": "prometheus",
+                "selected": false
+              }
+            ],
+            "current": {
+              "text": [
+                "reserved:kube-apiserver",
+                "reserved:remote-node",
+                "reserved:host",
+                "reserved:health"
+              ],
+              "value": [
+                "reserved:kube-apiserver",
+                "reserved:remote-node",
+                "reserved:host",
+                "reserved:health"
+              ]
+            }
+          },
+          {
+            "name": "hide_dst",
+            "label": "Ukryj cele",
+            "type": "custom",
+            "multi": true,
+            "includeAll": false,
+            "query": "kube-dns,reserved:health,reserved:kube-apiserver,reserved:world",
+            "options": [
+              {
+                "text": "kube-dns",
+                "value": "kube-dns",
+                "selected": true
+              },
+              {
+                "text": "reserved:health",
+                "value": "reserved:health",
+                "selected": true
+              },
+              {
+                "text": "reserved:kube-apiserver",
+                "value": "reserved:kube-apiserver",
+                "selected": false
+              },
+              {
+                "text": "reserved:world",
+                "value": "reserved:world",
+                "selected": false
+              }
+            ],
+            "current": {
+              "text": [
+                "kube-dns",
+                "reserved:health"
+              ],
+              "value": [
+                "kube-dns",
+                "reserved:health"
+              ]
+            }
+          }
+        ]
+      },
+      "links": [
+        {
+          "title": "Hubble UI (na żywo)",
+          "type": "link",
+          "url": "https://hubble.ugard.win",
+          "targetBlank": true
+        }
+      ],
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Krawędzie (kto, do kogo, port)",
+          "description": "Unikalne połączenia w wybranym zakresie czasu, bez ukrytych źródeł i celów.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(max by (source_namespace,source,destination_namespace,destination,port,protocol) (sum by (source_namespace,source,destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))))",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "blue"
+              },
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^Value$/"
+            }
+          },
+          "id": 1,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Workloady wychodzące do internetu",
+          "description": "Bez adresów prywatnych, multicastu i Tailscale (100.64/10).",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(group by (source_namespace,source) (label_replace(label_replace(label_replace(max_over_time(hubble_flows_to_world_total{destination!~\"(10|127|22[4-9]|23[0-9]|192\\\\.168|172\\\\.(1[6-9]|2[0-9]|3[01])|169\\\\.254|100\\\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\\\\..*|255\\\\.255\\\\.255\\\\.255\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\")))",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "red"
+              },
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^Value$/"
+            }
+          },
+          "id": 2,
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Workloady używające API / węzłów",
+          "description": "Wszystkie węzły są control-plane, więc Cilium pokazuje je jako kube-apiserver.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(group by (source_namespace,source) (max_over_time(hubble_port_distribution_total{destination=~\"reserved:(kube-apiserver|remote-node|host)\",source_namespace!=\"\"}[$__range])))",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "yellow"
+              },
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^Value$/"
+            }
+          },
+          "id": 3,
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Odrzucone pakiety",
+          "description": "Polityki są dziś wyłączone (policyEnforcementMode: never), więc to nie są odmowy polityk. Bez UNSUPPORTED_L3_PROTOCOL (IPv6, wyłączone w Cilium).",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(max_over_time(hubble_drop_total{reason!=\"UNSUPPORTED_L3_PROTOCOL\"}[$__range]))",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "orange"
+              },
+              "noValue": "0"
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^Value$/"
+            }
+          },
+          "id": 4,
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "nodeGraph",
+          "title": "Namespace'y: kto z kim",
+          "description": "Czerwony = poza klastrem, szary = węzły/API, niebieski = pody. Liczba na krawędzi = zdarzenia Hubble (nie bajty). Nie reaguje na filtr namespace.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "group by (id,title,color) (label_replace(label_replace(label_replace(label_replace(label_replace(sum by (s,t) (label_replace(label_replace(label_replace(label_replace(max by (source_namespace,source,destination_namespace,destination,port,protocol) (sum by (source_namespace,source,destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))), \"s\", \"$1\", \"source\", \"(reserved:.*)\"), \"s\", \"$1\", \"source_namespace\", \"(.+)\"), \"t\", \"$1\", \"destination\", \"(reserved:.*)\"), \"t\", \"$1\", \"destination_namespace\", \"(.+)\")), \"id\", \"$1\", \"s\", \"(.*)\"), \"title\", \"$1\", \"s\", \"(.*)\"), \"color\", \"#5794F2\", \"id\", \".*\"), \"color\", \"#8E8E8E\", \"id\", \"reserved:.*\"), \"color\", \"#F2495C\", \"id\", \"reserved:world.*\")) or group by (id,title,color) (label_replace(label_replace(label_replace(label_replace(label_replace(sum by (s,t) (label_replace(label_replace(label_replace(label_replace(max by (source_namespace,source,destination_namespace,destination,port,protocol) (sum by (source_namespace,source,destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))), \"s\", \"$1\", \"source\", \"(reserved:.*)\"), \"s\", \"$1\", \"source_namespace\", \"(.+)\"), \"t\", \"$1\", \"destination\", \"(reserved:.*)\"), \"t\", \"$1\", \"destination_namespace\", \"(.+)\")), \"id\", \"$1\", \"t\", \"(.*)\"), \"title\", \"$1\", \"t\", \"(.*)\"), \"color\", \"#5794F2\", \"id\", \".*\"), \"color\", \"#8E8E8E\", \"id\", \"reserved:.*\"), \"color\", \"#F2495C\", \"id\", \"reserved:world.*\"))",
+              "refId": "nodes",
+              "format": "table",
+              "instant": true,
+              "range": false
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_join(label_replace(label_replace(sum by (s,t) (label_replace(label_replace(label_replace(label_replace(max by (source_namespace,source,destination_namespace,destination,port,protocol) (sum by (source_namespace,source,destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))), \"s\", \"$1\", \"source\", \"(reserved:.*)\"), \"s\", \"$1\", \"source_namespace\", \"(.+)\"), \"t\", \"$1\", \"destination\", \"(reserved:.*)\"), \"t\", \"$1\", \"destination_namespace\", \"(.+)\")), \"source\", \"$1\", \"s\", \"(.*)\"), \"target\", \"$1\", \"t\", \"(.*)\"), \"id\", \" > \", \"s\", \"t\")",
+              "refId": "edges",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "Value": "mainstat",
+                  "Value #edges": "mainstat",
+                  "Value #nodes": "wystąpienie"
+                }
+              }
+            }
+          ],
+          "options": {
+            "edges": {
+              "mainStatUnit": "short"
+            },
+            "nodes": {},
+            "zoomMode": "cooperative"
+          },
+          "id": 5,
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 24,
+            "h": 17
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "nodeGraph",
+          "title": "Workloady: $ns",
+          "description": "Czerwony = poza klastrem, szary = węzły/API, niebieski = pody. Liczba na krawędzi = zdarzenia Hubble (nie bajty). Wybierz namespace u góry; pokazuje ruch wychodzący i przychodzący.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "group by (id,title,subtitle,color) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_join((max by (source_namespace,source,destination_namespace,destination) (sum by (source_namespace,source,destination_namespace,destination,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",source_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))) or max by (source_namespace,source,destination_namespace,destination) (sum by (source_namespace,source,destination_namespace,destination,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",destination_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\")))), \"id\", \"/\", \"source_namespace\", \"source\"), \"id\", \"$1\", \"id\", \"/(.+)\"), \"title\", \"$1\", \"source\", \"(.*)\"), \"subtitle\", \"$1\", \"source_namespace\", \"(.*)\"), \"color\", \"#5794F2\", \"id\", \".*\"), \"color\", \"#8E8E8E\", \"id\", \"reserved:.*\"), \"color\", \"#F2495C\", \"id\", \"reserved:world.*\")) or group by (id,title,subtitle,color) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_join((max by (source_namespace,source,destination_namespace,destination) (sum by (source_namespace,source,destination_namespace,destination,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",source_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))) or max by (source_namespace,source,destination_namespace,destination) (sum by (source_namespace,source,destination_namespace,destination,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",destination_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\")))), \"id\", \"/\", \"destination_namespace\", \"destination\"), \"id\", \"$1\", \"id\", \"/(.+)\"), \"title\", \"$1\", \"destination\", \"(.*)\"), \"subtitle\", \"$1\", \"destination_namespace\", \"(.*)\"), \"color\", \"#5794F2\", \"id\", \".*\"), \"color\", \"#8E8E8E\", \"id\", \"reserved:.*\"), \"color\", \"#F2495C\", \"id\", \"reserved:world.*\"))",
+              "refId": "nodes",
+              "format": "table",
+              "instant": true,
+              "range": false
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_join(label_replace(label_replace(label_join(label_join((max by (source_namespace,source,destination_namespace,destination) (sum by (source_namespace,source,destination_namespace,destination,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",source_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))) or max by (source_namespace,source,destination_namespace,destination) (sum by (source_namespace,source,destination_namespace,destination,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",destination_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\")))), \"target\", \"/\", \"destination_namespace\", \"destination\"), \"source\", \"/\", \"source_namespace\", \"source\"), \"target\", \"$1\", \"target\", \"/(.+)\"), \"source\", \"$1\", \"source\", \"/(.+)\"), \"id\", \" > \", \"source\", \"target\")",
+              "refId": "edges",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "Value": "mainstat",
+                  "Value #edges": "mainstat",
+                  "Value #nodes": "wystąpienie"
+                }
+              }
+            }
+          ],
+          "options": {
+            "edges": {
+              "mainStatUnit": "short"
+            },
+            "nodes": {},
+            "zoomMode": "cooperative"
+          },
+          "id": 6,
+          "gridPos": {
+            "x": 0,
+            "y": 21,
+            "w": 24,
+            "h": 19
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "table",
+          "title": "Krawędzie z portami: materiał do polityk egress",
+          "description": "Każda pozycja to kandydat na regułę. Filtr w nagłówku kolumny.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "(max by (source_namespace,source,destination_namespace,destination,port,protocol) (sum by (source_namespace,source,destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",source_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))) or max by (source_namespace,source,destination_namespace,destination,port,protocol) (sum by (source_namespace,source,destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source!~\"$hide_src\",destination!~\"$hide_dst\",destination_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\"))))",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "source_namespace": "z namespace",
+                  "source": "z",
+                  "destination_namespace": "do namespace",
+                  "destination": "do",
+                  "port": "port",
+                  "protocol": "proto",
+                  "Value": "zdarzenia"
+                },
+                "indexByName": {
+                  "source_namespace": 0,
+                  "source": 1,
+                  "destination_namespace": 2,
+                  "destination": 3,
+                  "port": 4,
+                  "protocol": 5,
+                  "Value": 6
+                }
+              }
+            }
+          ],
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "zdarzenia",
+                "desc": true
+              }
+            ],
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true
+              }
+            },
+            "overrides": []
+          },
+          "id": 7,
+          "gridPos": {
+            "x": 0,
+            "y": 40,
+            "w": 24,
+            "h": 14
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "table",
+          "title": "Na świat: dokąd dokładnie",
+          "description": "Adresy spoza klastra. Nazwy DNS pojawią się po włączeniu podglądu DNS.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "label_replace(label_replace(sum by (source_namespace,source,destination,port,protocol,verdict) (label_replace(label_replace(label_replace(max_over_time(hubble_flows_to_world_total{source_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\")), \"gdzie\", \"internet\", \"destination\", \".*\"), \"gdzie\", \"LAN / prywatne\", \"destination\", \"(10|127|22[4-9]|23[0-9]|192\\\\.168|172\\\\.(1[6-9]|2[0-9]|3[01])|169\\\\.254|100\\\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\\\\..*|255\\\\.255\\\\.255\\\\.255\")",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "source_namespace": "z namespace",
+                  "source": "z",
+                  "destination_namespace": "do namespace",
+                  "destination": "adres",
+                  "port": "port",
+                  "protocol": "proto",
+                  "Value": "zdarzenia",
+                  "verdict": "werdykt"
+                },
+                "indexByName": {
+                  "source_namespace": 0,
+                  "source": 1,
+                  "gdzie": 2,
+                  "destination": 3,
+                  "port": 4,
+                  "protocol": 5,
+                  "verdict": 6,
+                  "Value": 7
+                }
+              }
+            }
+          ],
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "zdarzenia",
+                "desc": true
+              }
+            ],
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true
+              }
+            },
+            "overrides": []
+          },
+          "id": 8,
+          "gridPos": {
+            "x": 0,
+            "y": 54,
+            "w": 14,
+            "h": 14
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "table",
+          "title": "Ze świata: kto wchodzi do podów",
+          "description": "Źródło reserved:world, czyli LAN albo internet.",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (destination_namespace,destination,port,protocol) (sum by (destination_namespace,destination,port,protocol,traffic_direction) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(hubble_port_distribution_total{source=~\"reserved:world.*\",destination_namespace=~\"$ns\"}[$__range]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\"), \"orig_destination\", \"$1\", \"destination\", \"(.*)\"), \"destination\", \"tailscale-proxy\", \"destination\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"destination\", \"drone-build\", \"destination\", \"drone-[a-z0-9]{20}\")))",
+              "refId": "A",
+              "format": "table",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "source_namespace": "z namespace",
+                  "source": "z",
+                  "destination_namespace": "do namespace",
+                  "destination": "do",
+                  "port": "port",
+                  "protocol": "proto",
+                  "Value": "zdarzenia"
+                },
+                "indexByName": {
+                  "source_namespace": 0,
+                  "source": 1,
+                  "destination_namespace": 2,
+                  "destination": 3,
+                  "port": 4,
+                  "protocol": 5,
+                  "Value": 6
+                }
+              }
+            }
+          ],
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "zdarzenia",
+                "desc": true
+              }
+            ],
+            "footer": {
+              "show": false
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true
+              }
+            },
+            "overrides": []
+          },
+          "id": 9,
+          "gridPos": {
+            "x": 14,
+            "y": 54,
+            "w": 10,
+            "h": 14
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Ruch na świat (zdarzenia/s, top 10)",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "topk(10, sum by (source_namespace,source) (label_replace(label_replace(label_replace(rate(hubble_flows_to_world_total{source_namespace=~\"$ns\"}[$__rate_interval]), \"orig_source\", \"$1\", \"source\", \"(.*)\"), \"source\", \"tailscale-proxy\", \"source\", \"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\"), \"source\", \"drone-build\", \"source\", \"drone-[a-z0-9]{20}\")))",
+              "refId": "A",
+              "format": "time_series",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{source_namespace}}/{{source}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 2
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "id": 10,
+          "gridPos": {
+            "x": 0,
+            "y": 68,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Odrzucone (zdarzenia/s)",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (reason,source_namespace,source,destination_namespace,destination) (rate(hubble_drop_total{reason!=\"UNSUPPORTED_L3_PROTOCOL\"}[$__rate_interval])) > 0",
+              "refId": "A",
+              "format": "time_series",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{reason}}: {{source_namespace}}/{{source}} > {{destination_namespace}}/{{destination}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 2
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "mean"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "id": 11,
+          "gridPos": {
+            "x": 12,
+            "y": 68,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    }
