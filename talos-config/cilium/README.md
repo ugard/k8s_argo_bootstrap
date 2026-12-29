@@ -59,13 +59,26 @@ Uwagi z produkcji:
 - i8d wstaje dłużej niż pozostałe, a Jellyfin, Garage, Syncthing i rTorrent nie działają do jego powrotu.
 
 ## Hubble: kto z kim gada (wdrożone 2026-12-28)
-Od teraz każdy `helm upgrade` z oboma plikami, inaczej Hubble UI i metryki znikną:
+Od teraz każdy `helm upgrade` ze wszystkimi trzema plikami. Bez `values-hubble.yaml` znikną Hubble UI
+i metryki, bez `values-etap3.yaml` Cilium przestanie zarządzać konfiguracją CNI:
 ```bash
 helm upgrade cilium cilium --repo https://helm.cilium.io --version 1.20.6 \
-  -n kube-system -f values-etap1.yaml -f values-hubble.yaml
+  -n kube-system -f values-etap1.yaml -f values-hubble.yaml -f values-etap3.yaml
 ```
 - na żywo: https://hubble.ugard.win (Authelia)
 - historia (retencja Prometheusa, do 10 dni): dashboard „Kto z kim gada (Hubble)” na https://prom.ugard.win,
   źródło w `apps/monitoring/grafana-dashboard-hubble.yaml`
 - pody z `hostNetwork` są widoczne jako węzeł (`reserved:kube-apiserver`), nie jako osobne workloady
 - metryki na porcie 9965 węzłów są bez logowania, jak node-exporter
+
+## Etap 3: bez Flannela (wykonane 2026-12-29)
+Szczegóły i kolejność: issue #10. Od teraz rollback do Flannela to ponowna migracja węzeł po węźle.
+1. `helm upgrade` jak wyżej, `kubectl -n kube-system rollout restart ds/cilium`, usunięty `CiliumNodeConfig`
+   (`ciliumnodeconfig.yaml` jest już tylko historyczny)
+2. na każdym węźle `talosctl patch mc --mode=no-reboot -p '{"cluster":{"network":{"cni":{"name":"none"}}}}'`
+3. usunięte `ds/kube-flannel`, `cm/kube-flannel-cfg`, `sa/flannel` oraz ClusterRole i ClusterRoleBinding `flannel`
+
+- nowy węzeł musi mieć w configu `cni.name: none`, inaczej Talos może znów wdrożyć Flannela
+- nie usuwać `192.168.0.0/16` z `advertisedSubnets` etcd ani `validSubnets` kubeleta (IPAM `cluster-pool`)
+- `flannel.1` i `cni0` znikają dopiero po restarcie węzła (95t zrestartowany)
+- zostało: `policyEnforcementMode: default`, `10.244.0.0/16` w Nextcloudzie, metryki i alerty Cilium

@@ -1,0 +1,4 @@
+# Etap 3: Cilium jako główne CNI, bez Flannela. Nakładka na values-etap1.yaml i values-hubble.yaml.
+cni: {customConf: false, exclusive: true}
+operator:
+  unmanagedPodWatcher: {restart: true}
