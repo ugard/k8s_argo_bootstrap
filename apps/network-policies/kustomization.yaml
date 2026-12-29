@@ -1,0 +1,55 @@
+# Egress: domyślnie zakaz, wyjątki wymienione wprost, plik na namespace.
+# UWAGA: dopóki Cilium ma policyAuditMode: true, nic nie jest blokowane. Wyłączenie audytu
+# włącza blokowanie we WSZYSTKICH plikach naraz. Namespace można tymczasowo wyłączyć przez
+# usunięcie jego pliku z listy. Opis: talos-config/cilium/README.md
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - adguard.yaml
+  - argocd.yaml
+  - authelia.yaml
+  - backup-system.yaml
+  - bytestash.yaml
+  - cert-manager2.yaml
+  - cloudflared.yaml
+  - dorota-site.yaml
+  - drone.yaml
+  - firefly.yaml
+  - flashweb.yaml
+  - garage.yaml
+  - gethomepage.yaml
+  - gitea.yaml
+  - gotify.yaml
+  - grafana.yaml
+  - hass.yaml
+  - healthchecks.yaml
+  - hoarder.yaml
+  - homebox.yaml
+  - immich.yaml
+  - immich-kiosk.yaml
+  - jellyfin.yaml
+  - kube-system.yaml
+  - mailarchive.yaml
+  - manyfold.yaml
+  - metallb-system.yaml
+  - monitoring.yaml
+  - mqtt-internal.yaml
+  - nextcloud.yaml
+  - node-red.yaml
+  - paperless.yaml
+  - photo-web.yaml
+  - picoshare.yaml
+  - postgres.yaml
+  - registry.yaml
+  - rook-ceph2.yaml
+  - rtorrent.yaml
+  - spoolman.yaml
+  - stella-scope.yaml
+  - syncthing.yaml
+  - tailscale.yaml
+  - traefik.yaml
+  - vaultwarden.yaml
+  - velero.yaml
+  - vikunja.yaml
+  - xmpp-bridge.yaml
+  - zmod-telegram.yaml

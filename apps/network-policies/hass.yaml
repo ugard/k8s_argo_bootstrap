@@ -1,0 +1,79 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-baza
+  namespace: hass
+spec:
+  description: Domyślnie zakaz wyjścia; wolno do podów z tego namespace i do DNS
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: '53'
+              protocol: TCP
+            - port: '53'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-home-assistant
+  namespace: hass
+spec:
+  endpointSelector:
+    matchLabels:
+      app: home-assistant
+  egress:
+    - toCIDR:
+        - 192.168.100.103/32
+      toPorts:
+        - ports:
+            - port: '80'
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: '443'
+              protocol: TCP
+    - toCIDR:
+        - 224.0.0.251/32
+      toPorts:
+        - ports:
+            - port: '5353'
+              protocol: UDP
+    - toCIDR:
+        - 239.255.255.250/32
+        - 255.255.255.255/32
+      toPorts:
+        - ports:
+            - port: '1900'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-zigbee
+  namespace: hass
+spec:
+  endpointSelector:
+    matchLabels:
+      app: kustomize-hass-zigbee2mqtt
+  egress:
+    - toCIDR:
+        - 192.168.100.122/32
+      toPorts:
+        - ports:
+            - port: '6638'
+              protocol: TCP

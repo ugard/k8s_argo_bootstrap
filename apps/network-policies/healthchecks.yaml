@@ -1,0 +1,40 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-baza
+  namespace: healthchecks
+spec:
+  description: Domyślnie zakaz wyjścia; wolno do podów z tego namespace i do DNS
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: '53'
+              protocol: TCP
+            - port: '53'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-postgres
+  namespace: healthchecks
+spec:
+  endpointSelector:
+    matchLabels:
+      app: healthchecks
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postgres
+            app: postgres
+      toPorts:
+        - ports:
+            - port: '5432'
+              protocol: TCP

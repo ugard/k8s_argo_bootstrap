@@ -1,0 +1,5 @@
+# Egzekwowanie NetworkPolicy. Nakładka na pozostałe values-*.yaml.
+# Tryb audytu: Cilium ocenia ruch i zapisuje werdykt AUDIT, ale niczego nie blokuje.
+# Prawdziwe blokowanie: policyAuditMode: false + restart ds/cilium.
+policyEnforcementMode: default
+policyAuditMode: true

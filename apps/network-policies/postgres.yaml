@@ -1,0 +1,79 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-baza
+  namespace: postgres
+spec:
+  description: Domyślnie zakaz wyjścia; wolno do podów z tego namespace i do DNS
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: '53'
+              protocol: TCP
+            - port: '53'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ingress-klienci
+  namespace: postgres
+spec:
+  description: Tylko wymienione aplikacje mogą łączyć się z bazą
+  endpointSelector:
+    matchLabels:
+      app: postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app: authelia
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app: lldap
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: drone
+            app.kubernetes.io/name: drone
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: firefly
+            app.kubernetes.io/name: firefly-iii
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gitea
+            app: gitea
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: healthchecks
+            app: healthchecks
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homebox
+            app: homebox
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: manyfold
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nextcloud
+            app: nextcloud
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperless
+            app: webserver
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: photo-web
+            app: photo-web
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rtorrent
+            app: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: spoolman
+            app: spoolman
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: vikunja
+            app.kubernetes.io/name: vikunja
+      toPorts:
+        - ports:
+            - port: '5432'
+              protocol: TCP

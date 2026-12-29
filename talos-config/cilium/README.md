@@ -59,11 +59,11 @@ Uwagi z produkcji:
 - i8d wstaje dłużej niż pozostałe, a Jellyfin, Garage, Syncthing i rTorrent nie działają do jego powrotu.
 
 ## Hubble: kto z kim gada (wdrożone 2026-12-28)
-Od teraz każdy `helm upgrade` ze wszystkimi trzema plikami. Bez `values-hubble.yaml` znikną Hubble UI
+Od teraz każdy `helm upgrade` ze wszystkimi czterema plikami. Bez `values-hubble.yaml` znikną Hubble UI
 i metryki, bez `values-etap3.yaml` Cilium przestanie zarządzać konfiguracją CNI:
 ```bash
 helm upgrade cilium cilium --repo https://helm.cilium.io --version 1.20.6 \
-  -n kube-system -f values-etap1.yaml -f values-hubble.yaml -f values-etap3.yaml
+  -n kube-system -f values-etap1.yaml -f values-hubble.yaml -f values-etap3.yaml -f values-polityki.yaml
 ```
 - na żywo: https://hubble.ugard.win (Authelia)
 - historia (retencja Prometheusa, do 10 dni): dashboard „Kto z kim gada (Hubble)” na https://prom.ugard.win,
@@ -81,4 +81,27 @@ Szczegóły i kolejność: issue #10. Od teraz rollback do Flannela to ponowna m
 - nowy węzeł musi mieć w configu `cni.name: none`, inaczej Talos może znów wdrożyć Flannela
 - nie usuwać `192.168.0.0/16` z `advertisedSubnets` etcd ani `validSubnets` kubeleta (IPAM `cluster-pool`)
 - `flannel.1` i `cni0` znikają dopiero po restarcie węzła (95t zrestartowany)
-- zostało: `policyEnforcementMode: default`, `10.244.0.0/16` w Nextcloudzie, metryki i alerty Cilium
+- zostało: `10.244.0.0/16` w Nextcloudzie, metryki i alerty Cilium
+
+## Egzekwowanie NetworkPolicy (tryb audytu od 2026-12-29)
+`values-polityki.yaml`: polityki są oceniane, ale nic nie jest blokowane. Obejmują 12 podów (`argocd`, CSI w `rook-ceph2`).
+Zmiana trybu wymaga `helm upgrade` i `kubectl -n kube-system rollout restart ds/cilium`.
+
+Co zostałoby zablokowane (Prometheus):
+```promql
+sum by (source_namespace, source, destination_namespace, destination, direction) (max_over_time(hubble_policy_verdicts_total{action="audit"}[24h]))
+```
+Trafienie `np-test` → `argocd-redis` z 2026-12-29 to test. Wycofanie: `policyEnforcementMode: never`.
+
+### Reguły egress (w audycie od 2026-12-29)
+`apps/network-policies/`: 114 CiliumNetworkPolicy, plik na namespace. W każdym `egress-baza` (domyślnie zakaz, wolno
+do własnego namespace i DNS) plus wyjątki wymienione wprost. Postgres ma dodatkowo `ingress-klienci`.
+
+**Wyłączenie `policyAuditMode` włącza blokowanie we wszystkich namespace'ach naraz** (także argocd i rook-ceph2).
+Żeby włączać po kolei: w plikach jeszcze niegotowych ustawić `enableDefaultDeny: {egress: false}` (w Postgresie też `ingress: false`).
+
+- własne VIP-y (`192.168.10.x`) Cilium widzi jako świat, więc reguły na nie są przez `toCIDR`
+- nowa aplikacja: własny plik oraz wpis w `traefik.yaml`, a dla bazy też w `postgres.yaml`
+- celowo bez zgody: analityka OpenEBS, statystyki obu Grafan, NAT-PMP (UDP 5351) z rTorrenta, Syncthinga i Tailscale
+- `bookshelf` i `openarchiver` nie mają podów, więc nie mają reguł
+- pody z `hostNetwork` nie są objęte

@@ -1,0 +1,131 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-baza
+  namespace: tailscale
+spec:
+  description: Domyślnie zakaz wyjścia; wolno do podów z tego namespace i do DNS
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: '53'
+              protocol: TCP
+            - port: '53'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-tailnet
+  namespace: tailscale
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: '6443'
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+    - toCIDR:
+        - 10.0.0.0/8
+        - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: '1024'
+              protocol: UDP
+              endPort: 65535
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-proxy-traefik
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      app: 133efbe7-53eb-46a8-bf96-714be08718c1
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: '8000'
+              protocol: TCP
+            - port: '8443'
+              protocol: TCP
+    - toCIDR:
+        - 192.168.10.253/32
+      toPorts:
+        - ports:
+            - port: '80'
+              protocol: TCP
+            - port: '443'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-proxy-argocd
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      app: f0dc7531-8767-4cc4-a683-7c161436733b
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-proxy-gitea-ssh
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      app: b1851f34-04c3-43bf-bb5f-bcb25c35fca2
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gitea
+            app: gitea
+      toPorts:
+        - ports:
+            - port: '2222'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-proxy-pod-cidrs
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      app: f621c2d9-c18b-44e5-b3ac-2d33eee49aee
+  egress:
+    - toEntities:
+        - cluster

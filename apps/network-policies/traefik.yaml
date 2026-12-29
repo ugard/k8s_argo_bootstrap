@@ -1,0 +1,400 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-baza
+  namespace: traefik
+spec:
+  description: Domyślnie zakaz wyjścia; wolno do podów z tego namespace i do DNS
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: '53'
+              protocol: TCP
+            - port: '53'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-api
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: '6443'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-backendy
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app: authelia
+      toPorts:
+        - ports:
+            - port: '9091'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app: lldap
+      toPorts:
+        - ports:
+            - port: '17170'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bookshelf
+            app: bookshelf
+      toPorts:
+        - ports:
+            - port: '8787'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bytestash
+            app.kubernetes.io/name: bytestash
+      toPorts:
+        - ports:
+            - port: '5000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dorota-site
+            app: dorota-site
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: drone
+            app.kubernetes.io/component: server
+            app.kubernetes.io/instance: drone
+            app.kubernetes.io/name: drone
+      toPorts:
+        - ports:
+            - port: '80'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: firefly
+            app.kubernetes.io/component: app
+            app.kubernetes.io/instance: firefly-iii
+            app.kubernetes.io/name: firefly-iii
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: firefly
+            app.kubernetes.io/instance: firefly-iii
+            app.kubernetes.io/name: importer
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flashweb
+            app: flashweb
+      toPorts:
+        - ports:
+            - port: '9876'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gethomepage
+            app.kubernetes.io/name: homepage
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gitea
+            app: gitea
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gotify
+            app: gotify
+      toPorts:
+        - ports:
+            - port: '80'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: grafana
+            app: grafana
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hass
+            app: home-assistant
+      toPorts:
+        - ports:
+            - port: '8123'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hass
+            app: otgw
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: healthchecks
+            app: healthchecks
+      toPorts:
+        - ports:
+            - port: '8000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hoarder
+            app: hoarder-web
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homebox
+            app: homebox
+      toPorts:
+        - ports:
+            - port: '7745'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/controller: main
+            app.kubernetes.io/instance: kustomize-immich
+            app.kubernetes.io/name: server
+      toPorts:
+        - ports:
+            - port: '2283'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich-kiosk
+            app: immich-kiosk
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: jellyfin
+            app.kubernetes.io/instance: kustomize-jellyfin
+            app.kubernetes.io/name: jellyfin
+      toPorts:
+        - ports:
+            - port: '8096'
+              protocol: TCP
+            - port: '8945'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: hubble-ui
+      toPorts:
+        - ports:
+            - port: '8081'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: manyfold
+            app: manyfold
+      toPorts:
+        - ports:
+            - port: '3214'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/instance: prometheus
+            app.kubernetes.io/name: grafana
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - port: '9090'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nextcloud
+            app: nextcloud
+      toPorts:
+        - ports:
+            - port: '80'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: node-red
+            app.kubernetes.io/instance: node-red
+            app.kubernetes.io/name: node-red
+      toPorts:
+        - ports:
+            - port: '1880'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: openarchiver
+            app: openarchiver
+      toPorts:
+        - ports:
+            - port: '3000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperless
+            app: webserver
+      toPorts:
+        - ports:
+            - port: '8000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: photo-web
+            app: photo-web
+      toPorts:
+        - ports:
+            - port: '8095'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: picoshare
+            app: picoshare
+      toPorts:
+        - ports:
+            - port: '4001'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: registry
+            app.kubernetes.io/instance: zot-registry
+            app.kubernetes.io/name: zot
+      toPorts:
+        - ports:
+            - port: '5000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rtorrent
+            app: prowlarr
+      toPorts:
+        - ports:
+            - port: '9696'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rtorrent
+            app: radarr
+      toPorts:
+        - ports:
+            - port: '7878'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rtorrent
+            app: rtorrent
+      toPorts:
+        - ports:
+            - port: '9091'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rtorrent
+            app: sonarr
+      toPorts:
+        - ports:
+            - port: '8989'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: spoolman
+            app: spoolman
+      toPorts:
+        - ports:
+            - port: '7912'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: stella-scope
+            app: stella-scope
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: syncthing
+            app: syncthing
+      toPorts:
+        - ports:
+            - port: '8384'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: vaultwarden
+            app: vaultwarden
+      toPorts:
+        - ports:
+            - port: '80'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: vikunja
+            app.kubernetes.io/instance: vikunja
+            app.kubernetes.io/name: vikunja
+      toPorts:
+        - ports:
+            - port: '3456'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app: authelia
+      toPorts:
+        - ports:
+            - port: '9091'
+              protocol: TCP

@@ -1,0 +1,64 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-baza
+  namespace: backup-system
+spec:
+  description: Domyślnie zakaz wyjścia; wolno do podów z tego namespace i do DNS
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: '53'
+              protocol: TCP
+            - port: '53'
+              protocol: UDP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-pull
+  namespace: backup-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app: zrepl-garage-pull
+  egress:
+    - toCIDR:
+        - 192.168.10.210/32
+      toPorts:
+        - ports:
+            - port: '8888'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-healthcheck
+  namespace: backup-system
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app
+        operator: DoesNotExist
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: '6443'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: healthchecks
+            app: healthchecks
+      toPorts:
+        - ports:
+            - port: '8000'
+              protocol: TCP

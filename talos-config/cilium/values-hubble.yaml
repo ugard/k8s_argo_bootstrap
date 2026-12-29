@@ -33,6 +33,8 @@ hubble:
       # poza klaster: adres docelowy (nazwa DNS dopiero po włączeniu podglądu DNS)
       - flows-to-world:any-drop;port;sourceContext=app|workload-name|pod-name|reserved-identity;destinationContext=dns|ip;labelsContext=source_namespace
       - drop:sourceContext=app|workload-name|pod-name|reserved-identity;destinationContext=app|workload-name|pod-name|reserved-identity;labelsContext=source_namespace,destination_namespace,traffic_direction
+      # werdykty polityk; action="audit" = zostałoby zablokowane poza trybem audytu
+      - policy:sourceContext=app|workload-name|pod-name|reserved-identity;destinationContext=app|workload-name|pod-name|reserved-identity;labelsContext=source_namespace,destination_namespace
     serviceMonitor:
       enabled: true
       interval: 30s
