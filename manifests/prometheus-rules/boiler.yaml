@@ -93,3 +93,17 @@ spec:
           Zadana na fizycznym termostacie (Celcia 20) od ponad godziny przekracza 24 C. Gdy SAT nie steruje
           kotlem, termostat bedzie grzal bez ograniczen (tak bylo 2026-10-09). Normalnie stoi na 15 C;
           przestaw go recznie.
+    # otmonitor wysyla wartosci tylko przy zmianie, a broker nie ma persistence,
+    # wiec po jego restarcie metryka znika i ThermostatSetpointTooHigh milczy
+    # (tak bylo 2026-12-28..30).
+    - alert: ThermostatSetpointMissing
+      expr: absent(otgw_room_setpoint_celsius{job="mqtt2prometheus"})
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: "Brak metryki zadanej z termostatu w holu"
+        description: >-
+          Od ponad godziny nie ma otgw_room_setpoint_celsius, wiec alert ThermostatSetpointTooHigh nie dziala.
+          Najczesciej po restarcie brokera mosquitto. Naprawa: kubectl -n hass rollout restart deploy/otgw
+          (otmonitor wysle wszystkie wartosci od nowa).
