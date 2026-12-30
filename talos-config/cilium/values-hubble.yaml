@@ -24,6 +24,39 @@ hubble:
       tls:
         - secretName: tls-hubble-ingress-http
           hosts: [hubble.ugard.win]
+  # Historia połączeń: plik na węźle, stamtąd zabiera go Vector do VictoriaLogs (apps/hubble-logs).
+  # Zmiana "content" nie wymaga restartu agentów. Plik leży w tmpfs, więc limit = RAM (do 60 MB/węzeł).
+  export:
+    dynamic:
+      enabled: true
+      config:
+        content:
+          - name: polaczenia
+            filePath: /var/run/cilium/hubble/flows.log
+            fileMaxSizeMb: 10
+            fileMaxBackups: 5
+            fileCompress: false
+            includeFilters:
+              - event_type: [{type: 5}]          # werdykt polityki = nowe połączenie (też AUDIT)
+              - verdict: [DROPPED, ERROR]
+            excludeFilters:
+              - drop_reason_desc: [UNSUPPORTED_L3_PROTOCOL]  # szum: ramki spoza IP
+            fieldMask:
+              - time
+              - node_name
+              - verdict
+              - drop_reason_desc
+              - traffic_direction
+              - IP
+              - l4
+              - source.namespace
+              - source.pod_name
+              - source.labels
+              - destination.namespace
+              - destination.pod_name
+              - destination.labels
+              - egress_allowed_by
+              - ingress_allowed_by
   metrics:
     # "app" z etykiet poda, bo nazwę workloadu agent zna tylko dla podów na swoim węźle.
     # reserved:kube-apiserver = dowolny węzeł (wszystkie są control-plane), też sondy kubeleta.

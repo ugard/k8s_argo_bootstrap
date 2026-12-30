@@ -1,0 +1,120 @@
+data_dir: /var/lib/vector
+sources:
+  hubble:
+    type: file
+    # z plikami po rotacji, żeby nic nie zginęło przy zmianie pliku
+    include: [/hubble/flows*.log]
+    read_from: beginning
+    max_line_bytes: 262144
+transforms:
+  plaskie:
+    type: remap
+    inputs: [hubble]
+    drop_on_error: true
+    source: |
+      doc = object!(parse_json!(string!(.message)))
+      f = object!(doc.flow)
+      out = {"_time": doc.time || f.time, "log": "hubble", "node": f.node_name || doc.node_name}
+      out.verdict = f.verdict
+      out.direction = f.traffic_direction
+      out.drop_reason = f.drop_reason_desc
+      out.src_ip = f.IP.source
+      out.dst_ip = f.IP.destination
+
+      proto = ""
+      port = ""
+      if is_object(f.l4) {
+        keys = keys(object!(f.l4))
+        proto = keys[0] || ""
+        l4 = values(object!(f.l4))[0]
+        port = to_string(l4.destination_port) ?? ""
+      }
+      out.proto = proto
+      out.dst_port = port
+
+      # nazwa: etykieta app, potem pod, potem tożsamość zarezerwowana (world, host...)
+      strony = {"src": f.source, "dst": f.destination}
+      nazwy = {}
+      # adresy MetalLB (kubectl get svc -A | grep LoadBalancer); nowy bez wpisu = vip:nieznany
+      vipy = {
+        "192.168.10.0": "syncthing",
+        "192.168.10.1": "argocd",
+        "192.168.10.2": "gitea-ssh",
+        "192.168.10.3": "mosquitto",
+        "192.168.10.5": "garage",
+        "192.168.10.6": "zigbee2mqtt",
+        "192.168.10.200": "paperless-ftp",
+        "192.168.10.210": "zrepl-garage-source",
+        "192.168.10.220": "dovecot",
+        "192.168.10.251": "jellyfin",
+        "192.168.10.253": "traefik",
+        "192.168.10.254": "adguard"
+      }
+      for_each(strony) -> |k, s| {
+        app = ""
+        res = ""
+        for_each(array(s.labels) ?? []) -> |_i, l| {
+          l = to_string(l) ?? ""
+          if starts_with(l, "k8s:app=") { app = slice!(l, 8) }
+          if app == "" && starts_with(l, "k8s:app.kubernetes.io/name=") { app = slice!(l, 27) }
+          if app == "" && starts_with(l, "k8s:k8s-app=") { app = slice!(l, 12) }
+          if starts_with(l, "reserved:") && res != "reserved:kube-apiserver" { res = l }
+        }
+        pod = to_string(s.pod_name) ?? ""
+        ns = to_string(s.namespace) ?? ""
+        nazwa = app
+        if nazwa == "" { nazwa = pod }
+        if nazwa == "" { nazwa = res }
+        # Cilium nazywa "world" wszystko poza podami i węzłami, więc rozdzielamy po adresie
+        if nazwa == "reserved:world" {
+          ip = to_string(f.IP.destination) ?? ""
+          if k == "src" { ip = to_string(f.IP.source) ?? "" }
+          vip = get(vipy, [ip]) ?? null
+          if vip != null {
+            nazwa = "vip:" + (to_string(vip) ?? "")
+          } else if ip_cidr_contains("192.168.10.0/24", ip) ?? false {
+            nazwa = "vip:nieznany"
+          } else if ip_cidr_contains("192.168.0.0/16", ip) ?? false {
+            nazwa = "lan"
+          } else if ip_cidr_contains("100.64.0.0/10", ip) ?? false {
+            nazwa = "tailscale"
+          } else if ip_cidr_contains("10.245.0.0/16", ip) ?? false {
+            nazwa = "pod:nierozpoznany"  # świeży pod, węzeł nie zna jeszcze jego tożsamości
+          } else if ip_cidr_contains(["224.0.0.0/4", "255.255.255.255/32", "ff00::/8"], ip) ?? false {
+            nazwa = "multicast"
+          } else {
+            nazwa = "internet"
+          }
+        }
+        nazwy = set!(nazwy, [k], {"ns": ns, "pod": pod, "app": nazwa})
+      }
+      out.src_ns = nazwy.src.ns
+      out.src_pod = nazwy.src.pod
+      out.src = nazwy.src.app
+      out.dst_ns = nazwy.dst.ns
+      out.dst_pod = nazwy.dst.pod
+      out.dst = nazwy.dst.app
+
+      # która polityka przepuściła
+      reguly = []
+      for_each(append(array(f.egress_allowed_by) ?? [], array(f.ingress_allowed_by) ?? [])) -> |_i, p| {
+        reguly = push(reguly, (to_string(p.namespace) ?? "") + "/" + (to_string(p.name) ?? ""))
+      }
+      out.policy = join(unique(reguly), ",") ?? ""
+
+      sn = join!(compact([nazwy.src.ns, nazwy.src.app]), "/")
+      dn = join!(compact([nazwy.dst.ns, nazwy.dst.app]), "/")
+      out._msg = (to_string(f.verdict) ?? "") + " " + sn + " -> " + dn + " " + (to_string(f.IP.destination) ?? "") + " " + proto + "/" + port
+      . = compact(out)
+sinks:
+  victorialogs:
+    type: http
+    inputs: [plaskie]
+    uri: http://victorialogs.monitoring.svc.cluster.local:9428/insert/jsonline?_stream_fields=log,node,verdict&_time_field=_time&_msg_field=_msg
+    compression: gzip
+    encoding: {codec: json}
+    framing: {method: newline_delimited}
+    healthcheck: {enabled: false}
+    # potwierdzenia: gdy VictoriaLogs nie działa, Vector czeka, a buforem jest plik Cilium
+    acknowledgements: {enabled: true}
+    batch: {max_bytes: 1000000, timeout_secs: 5}

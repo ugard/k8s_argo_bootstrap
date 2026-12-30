@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: vector-hubble
+  labels: {app: vector-hubble}
+spec:
+  selector:
+    matchLabels: {app: vector-hubble}
+  template:
+    metadata:
+      labels: {app: vector-hubble}
+    spec:
+      automountServiceAccountToken: false
+      # każdy węzeł, także 95t (dedicated=backup)
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: vector
+          image: docker.io/timberio/vector:0.64.0-distroless-static
+          args: [--config, /etc/vector/vector.yaml]
+          env:
+            - name: VECTOR_LOG
+              value: warn
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            # plik Cilium należy do roota
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/vector, readOnly: true}
+            - {name: hubble, mountPath: /hubble, readOnly: true}
+            - {name: state, mountPath: /var/lib/vector}
+      volumes:
+        - name: config
+          configMap: {name: vector-hubble}
+        - name: hubble
+          hostPath: {path: /var/run/cilium/hubble, type: DirectoryOrCreate}
+        - name: state
+          hostPath: {path: /var/lib/vector-hubble, type: DirectoryOrCreate}

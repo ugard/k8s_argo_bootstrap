@@ -105,3 +105,24 @@ do własnego namespace i DNS) plus wyjątki wymienione wprost. Postgres ma dodat
 - celowo bez zgody: analityka OpenEBS, statystyki obu Grafan, NAT-PMP (UDP 5351) z rTorrenta, Syncthinga i Tailscale
 - `bookshelf` i `openarchiver` nie mają podów, więc nie mają reguł
 - pody z `hostNetwork` nie są objęte
+
+## Historia połączeń (VictoriaLogs)
+
+Hubble pamięta ruch tylko przez kilka minut. Dlatego Cilium zapisuje każde nowe połączenie, trafienie audytu
+i odrzucony pakiet do `/var/run/cilium/hubble/flows.log` na węźle, a stamtąd Vector wysyła je do VictoriaLogs
+(`apps/hubble-logs`, 30 dni, najwyżej 8 GiB). Co jest zapisywane: `hubble.export` w `values-hubble.yaml`.
+
+Dashboard: https://prom.ugard.win/d/hubble-connections. Połączenia przychodzące widać tylko tam, gdzie jest reguła wejścia.
+Własne zapytania w Explore -> VictoriaLogs:
+
+```
+log:hubble verdict:AUDIT                                  # co zostałoby zablokowane
+log:hubble src:drone dst:internet                         # dokąd wychodzi Drone
+log:hubble dst_ip:192.168.10.253                          # kto łączy się z adresem
+log:hubble verdict:AUDIT | stats by (src_ns, src, dst, dst_ip, dst_port) count() ile | sort by (ile desc)
+```
+
+Pola: `src`, `src_ns`, `src_pod`, `src_ip`, to samo dla `dst`, oraz `dst_port`, `proto`, `direction`, `verdict`, `policy`.
+Cilium nazywa `reserved:world` wszystko poza podami i węzłami. Vector rozdziela to po adresie na `internet`, `lan`,
+`vip:<aplikacja>` (MetalLB; nową dopisać w `vector-config.yaml`), `tailscale`, `multicast` i `pod:nierozpoznany`.
+To ostatnie to świeżo uruchomiony pod, którego tożsamości węzeł jeszcze nie zna; pojedyncze AUDIT do niego można pominąć.

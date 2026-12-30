@@ -188,3 +188,44 @@ spec:
         - ports:
             - port: '1883'
               protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ingress-victorialogs
+  namespace: monitoring
+spec:
+  description: Historia połączeń nie ma logowania, więc czyta ją i zapisuje tylko ten namespace
+  endpointSelector:
+    matchLabels:
+      app: victorialogs
+  ingress:
+    - fromEndpoints:
+        - {}
+      toPorts:
+        - ports:
+            - port: '9428'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress-grafana-wtyczki
+  namespace: monitoring
+spec:
+  description: Wtyczka VictoriaLogs pobierana z grafana.com przy starcie poda
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  egress:
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: '443'
+              protocol: TCP

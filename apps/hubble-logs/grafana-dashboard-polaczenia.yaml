@@ -1,0 +1,1115 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-polaczenia
+  labels:
+    grafana_dashboard: '1'
+data:
+  polaczenia.json: |-
+    {
+     "title": "Historia połączeń (Hubble)",
+     "uid": "hubble-connections",
+     "tags": [
+      "cilium",
+      "hubble",
+      "network"
+     ],
+     "schemaVersion": 39,
+     "editable": true,
+     "time": {
+      "from": "now-6h",
+      "to": "now"
+     },
+     "refresh": "1m",
+     "timezone": "browser",
+     "graphTooltip": 1,
+     "links": [
+      {
+       "title": "Kto z kim gada",
+       "type": "link",
+       "url": "/d/hubble-who-talks",
+       "keepTime": true
+      },
+      {
+       "title": "Hubble UI (na żywo)",
+       "type": "link",
+       "url": "https://hubble.ugard.win",
+       "targetBlank": true
+      }
+     ],
+     "templating": {
+      "list": [
+       {
+        "name": "ns",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+         "type": "prometheus",
+         "uid": "prometheus"
+        },
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "refresh": 1,
+        "sort": 1,
+        "query": {
+         "query": "label_values(kube_namespace_status_phase, namespace)",
+         "refId": "ns"
+        },
+        "current": {
+         "text": [
+          "All"
+         ],
+         "value": [
+          "$__all"
+         ]
+        }
+       },
+       {
+        "name": "szukaj",
+        "label": "Szukaj (LogsQL)",
+        "type": "textbox",
+        "query": "*",
+        "current": {
+         "text": "*",
+         "value": "*"
+        },
+        "options": [
+         {
+          "text": "*",
+          "value": "*",
+          "selected": true
+         }
+        ]
+       }
+      ]
+     },
+     "panels": [
+      {
+       "type": "stat",
+       "title": "Nowe połączenia",
+       "description": "Połączenia rozpoczęte przez pody.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj direction:EGRESS | stats count() n",
+         "queryType": "stats"
+        }
+       ],
+       "options": {
+        "reduceOptions": {
+         "calcs": [
+          "lastNotNull"
+         ],
+         "fields": "",
+         "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "0",
+         "unit": "locale",
+         "decimals": 0,
+         "color": {
+          "mode": "thresholds"
+         },
+         "thresholds": {
+          "mode": "absolute",
+          "steps": [
+           {
+            "color": "text",
+            "value": null
+           }
+          ]
+         }
+        },
+        "overrides": []
+       },
+       "id": 1,
+       "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "stat",
+       "title": "Zostałoby zablokowane",
+       "description": "Trafienia audytu: brakuje reguły.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj verdict:AUDIT | stats count() n",
+         "queryType": "stats"
+        }
+       ],
+       "options": {
+        "reduceOptions": {
+         "calcs": [
+          "lastNotNull"
+         ],
+         "fields": "",
+         "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "0",
+         "unit": "locale",
+         "decimals": 0,
+         "color": {
+          "mode": "thresholds"
+         },
+         "thresholds": {
+          "mode": "absolute",
+          "steps": [
+           {
+            "color": "text",
+            "value": null
+           },
+           {
+            "color": "orange",
+            "value": 1
+           }
+          ]
+         }
+        },
+        "overrides": []
+       },
+       "id": 2,
+       "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "stat",
+       "title": "Odrzucone pakiety",
+       "description": "Naprawdę odrzucone, np. multicast.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj verdict:DROPPED | stats count() n",
+         "queryType": "stats"
+        }
+       ],
+       "options": {
+        "reduceOptions": {
+         "calcs": [
+          "lastNotNull"
+         ],
+         "fields": "",
+         "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "0",
+         "unit": "locale",
+         "decimals": 0,
+         "color": {
+          "mode": "thresholds"
+         },
+         "thresholds": {
+          "mode": "absolute",
+          "steps": [
+           {
+            "color": "text",
+            "value": null
+           },
+           {
+            "color": "red",
+            "value": 1
+           }
+          ]
+         }
+        },
+        "overrides": []
+       },
+       "id": 3,
+       "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "stat",
+       "title": "Adresy w internecie",
+       "description": "Różne adresy, z którymi łączyły się pody.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj direction:EGRESS dst:in(\"internet\",\"reserved:world\") !dst_ip:ipv4_range(\"192.168.0.0/16\") !dst_ip:ipv4_range(\"10.0.0.0/8\") !dst_ip:ipv4_range(\"224.0.0.0\",\"255.255.255.255\") | stats count_uniq(dst_ip) n",
+         "queryType": "stats"
+        }
+       ],
+       "options": {
+        "reduceOptions": {
+         "calcs": [
+          "lastNotNull"
+         ],
+         "fields": "",
+         "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "0",
+         "unit": "locale",
+         "decimals": 0,
+         "color": {
+          "mode": "thresholds"
+         },
+         "thresholds": {
+          "mode": "absolute",
+          "steps": [
+           {
+            "color": "text",
+            "value": null
+           }
+          ]
+         }
+        },
+        "overrides": []
+       },
+       "id": 4,
+       "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "timeseries",
+       "interval": "1m",
+       "title": "Nowe połączenia w czasie",
+       "description": "Liczba połączeń rozpoczętych przez pody w każdym przedziale.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj direction:EGRESS | stats count() n",
+         "queryType": "statsRange",
+         "legendFormat": "połączenia"
+        }
+       ],
+       "options": {
+        "legend": {
+         "showLegend": false,
+         "displayMode": "list",
+         "placement": "bottom"
+        },
+        "tooltip": {
+         "mode": "multi",
+         "sort": "desc"
+        }
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "locale",
+         "min": 0,
+         "decimals": 0,
+         "noValue": "0",
+         "color": {
+          "mode": "fixed",
+          "fixedColor": "blue"
+         },
+         "custom": {
+          "drawStyle": "bars",
+          "fillOpacity": 80,
+          "lineWidth": 0,
+          "barAlignment": 0,
+          "stacking": {
+           "mode": "none"
+          }
+         }
+        },
+        "overrides": []
+       },
+       "id": 5,
+       "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "timeseries",
+       "interval": "1m",
+       "title": "Audyt i odrzucone w czasie",
+       "description": "Zostałoby zablokowane (audyt) i naprawdę odrzucone.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj verdict:AUDIT | stats count() n",
+         "queryType": "statsRange"
+        },
+        {
+         "refId": "B",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj verdict:DROPPED | stats count() n",
+         "queryType": "statsRange"
+        }
+       ],
+       "options": {
+        "legend": {
+         "showLegend": true,
+         "displayMode": "list",
+         "placement": "bottom"
+        },
+        "tooltip": {
+         "mode": "multi",
+         "sort": "desc"
+        }
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "locale",
+         "min": 0,
+         "decimals": 0,
+         "noValue": "0",
+         "color": {
+          "mode": "fixed",
+          "fixedColor": "blue"
+         },
+         "custom": {
+          "drawStyle": "bars",
+          "fillOpacity": 80,
+          "lineWidth": 0,
+          "barAlignment": 0,
+          "stacking": {
+           "mode": "none"
+          }
+         }
+        },
+        "overrides": [
+         {
+          "matcher": {
+           "id": "byFrameRefID",
+           "options": "A"
+          },
+          "properties": [
+           {
+            "id": "displayName",
+            "value": "audyt"
+           },
+           {
+            "id": "color",
+            "value": {
+             "mode": "fixed",
+             "fixedColor": "orange"
+            }
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byFrameRefID",
+           "options": "B"
+          },
+          "properties": [
+           {
+            "id": "displayName",
+            "value": "odrzucone"
+           },
+           {
+            "id": "color",
+            "value": {
+             "mode": "fixed",
+             "fixedColor": "red"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "id": 6,
+       "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "table",
+       "title": "Co zostałoby zablokowane",
+       "description": "Każdy wiersz to brakująca reguła albo ruch, którego nie chcemy. Pojedyncze trafienia do świeżo uruchomionych podów można pominąć.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj verdict:AUDIT | stats by (src_ns, src, dst_ns, dst, dst_ip, proto, dst_port, direction) count() n | sort by (n desc) | limit 500",
+         "queryType": "stats"
+        }
+       ],
+       "transformations": [
+        {
+         "id": "labelsToFields",
+         "options": {
+          "mode": "columns"
+         }
+        },
+        {
+         "id": "merge",
+         "options": {}
+        },
+        {
+         "id": "organize",
+         "options": {
+          "excludeByName": {
+           "Time": true,
+           "__name__": true
+          },
+          "indexByName": {
+           "src_ns": 0,
+           "src": 1,
+           "dst_ns": 2,
+           "dst": 3,
+           "dst_ip": 4,
+           "proto": 5,
+           "dst_port": 6,
+           "direction": 7,
+           "n": 90,
+           "Value": 90
+          },
+          "renameByName": {
+           "src_ns": "z namespace",
+           "src": "z",
+           "dst_ns": "do namespace",
+           "dst": "do",
+           "dst_ip": "adres",
+           "proto": "proto",
+           "dst_port": "port",
+           "direction": "kierunek",
+           "n": "ile",
+           "policy": "reguła",
+           "Value": "ile",
+           "src_ip": "adres źródła"
+          }
+         }
+        }
+       ],
+       "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+         {
+          "displayName": "ile",
+          "desc": true
+         }
+        ],
+        "footer": {
+         "show": false
+        }
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "brak",
+         "custom": {
+          "filterable": true
+         }
+        },
+        "overrides": [
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "ile"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 90
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "port"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "proto"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "kierunek"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 100
+           }
+          ]
+         }
+        ]
+       },
+       "id": 7,
+       "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 10
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "table",
+       "title": "Do internetu",
+       "description": "Adresy publiczne.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj direction:EGRESS dst:in(\"internet\",\"reserved:world\") !dst_ip:ipv4_range(\"192.168.0.0/16\") !dst_ip:ipv4_range(\"10.0.0.0/8\") !dst_ip:ipv4_range(\"224.0.0.0\",\"255.255.255.255\") | stats by (src_ns, src, dst_ip, proto, dst_port) count() n | sort by (n desc) | limit 500",
+         "queryType": "stats"
+        }
+       ],
+       "transformations": [
+        {
+         "id": "labelsToFields",
+         "options": {
+          "mode": "columns"
+         }
+        },
+        {
+         "id": "merge",
+         "options": {}
+        },
+        {
+         "id": "organize",
+         "options": {
+          "excludeByName": {
+           "Time": true,
+           "__name__": true
+          },
+          "indexByName": {
+           "src_ns": 0,
+           "src": 1,
+           "dst_ip": 2,
+           "proto": 3,
+           "dst_port": 4,
+           "n": 90,
+           "Value": 90
+          },
+          "renameByName": {
+           "src_ns": "z namespace",
+           "src": "z",
+           "dst_ns": "do namespace",
+           "dst": "do",
+           "dst_ip": "adres",
+           "proto": "proto",
+           "dst_port": "port",
+           "direction": "kierunek",
+           "n": "ile",
+           "policy": "reguła",
+           "Value": "ile",
+           "src_ip": "adres źródła"
+          }
+         }
+        }
+       ],
+       "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+         {
+          "displayName": "ile",
+          "desc": true
+         }
+        ],
+        "footer": {
+         "show": false
+        }
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "brak",
+         "custom": {
+          "filterable": true
+         }
+        },
+        "overrides": [
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "ile"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 90
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "port"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "proto"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "kierunek"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 100
+           }
+          ]
+         }
+        ]
+       },
+       "id": 8,
+       "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 12
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "table",
+       "title": "Do sieci domowej",
+       "description": "lan = urządzenia w domu, vip:nazwa = własna aplikacja przez adres MetalLB, reserved:kube-apiserver = węzeł.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj direction:EGRESS dst_ip:ipv4_range(\"192.168.0.0/16\") | stats by (src_ns, src, dst, dst_ip, proto, dst_port) count() n | sort by (n desc) | limit 500",
+         "queryType": "stats"
+        }
+       ],
+       "transformations": [
+        {
+         "id": "labelsToFields",
+         "options": {
+          "mode": "columns"
+         }
+        },
+        {
+         "id": "merge",
+         "options": {}
+        },
+        {
+         "id": "organize",
+         "options": {
+          "excludeByName": {
+           "Time": true,
+           "__name__": true
+          },
+          "indexByName": {
+           "src_ns": 0,
+           "src": 1,
+           "dst": 2,
+           "dst_ip": 3,
+           "proto": 4,
+           "dst_port": 5,
+           "n": 90,
+           "Value": 90
+          },
+          "renameByName": {
+           "src_ns": "z namespace",
+           "src": "z",
+           "dst_ns": "do namespace",
+           "dst": "do",
+           "dst_ip": "adres",
+           "proto": "proto",
+           "dst_port": "port",
+           "direction": "kierunek",
+           "n": "ile",
+           "policy": "reguła",
+           "Value": "ile",
+           "src_ip": "adres źródła"
+          }
+         }
+        }
+       ],
+       "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+         {
+          "displayName": "ile",
+          "desc": true
+         }
+        ],
+        "footer": {
+         "show": false
+        }
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "brak",
+         "custom": {
+          "filterable": true
+         }
+        },
+        "overrides": [
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "ile"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 90
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "port"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "proto"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "kierunek"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 100
+           }
+          ]
+         }
+        ]
+       },
+       "id": 9,
+       "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 12
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "table",
+       "title": "Między podami",
+       "description": "Kto z kim w klastrze i która reguła to przepuściła. Bez DNS.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj direction:EGRESS dst_ns:* !dst:\"kube-dns\" | stats by (src_ns, src, dst_ns, dst, proto, dst_port, policy) count() n | sort by (n desc) | limit 500",
+         "queryType": "stats"
+        }
+       ],
+       "transformations": [
+        {
+         "id": "labelsToFields",
+         "options": {
+          "mode": "columns"
+         }
+        },
+        {
+         "id": "merge",
+         "options": {}
+        },
+        {
+         "id": "organize",
+         "options": {
+          "excludeByName": {
+           "Time": true,
+           "__name__": true
+          },
+          "indexByName": {
+           "src_ns": 0,
+           "src": 1,
+           "dst_ns": 2,
+           "dst": 3,
+           "proto": 4,
+           "dst_port": 5,
+           "policy": 6,
+           "n": 90,
+           "Value": 90
+          },
+          "renameByName": {
+           "src_ns": "z namespace",
+           "src": "z",
+           "dst_ns": "do namespace",
+           "dst": "do",
+           "dst_ip": "adres",
+           "proto": "proto",
+           "dst_port": "port",
+           "direction": "kierunek",
+           "n": "ile",
+           "policy": "reguła",
+           "Value": "ile",
+           "src_ip": "adres źródła"
+          }
+         }
+        }
+       ],
+       "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+         {
+          "displayName": "ile",
+          "desc": true
+         }
+        ],
+        "footer": {
+         "show": false
+        }
+       },
+       "fieldConfig": {
+        "defaults": {
+         "noValue": "brak",
+         "custom": {
+          "filterable": true
+         }
+        },
+        "overrides": [
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "ile"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 90
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "port"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "proto"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 80
+           }
+          ]
+         },
+         {
+          "matcher": {
+           "id": "byName",
+           "options": "kierunek"
+          },
+          "properties": [
+           {
+            "id": "custom.width",
+            "value": 100
+           }
+          ]
+         }
+        ]
+       },
+       "id": 10,
+       "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 12
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      },
+      {
+       "type": "logs",
+       "title": "Pojedyncze połączenia",
+       "description": "Najnowsze 500. Rozwiń wiersz, żeby zobaczyć wszystkie pola.",
+       "targets": [
+        {
+         "refId": "A",
+         "datasource": {
+          "type": "victoriametrics-logs-datasource",
+          "uid": "victorialogs"
+         },
+         "expr": "log:hubble (src_ns:~\"${ns:regex}\" or dst_ns:~\"${ns:regex}\") $szukaj",
+         "queryType": "instant",
+         "maxLines": 500
+        }
+       ],
+       "options": {
+        "showTime": true,
+        "wrapLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "showLabels": false,
+        "prettifyLogMessage": false
+       },
+       "id": 11,
+       "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 14
+       },
+       "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "victorialogs"
+       }
+      }
+     ]
+    }

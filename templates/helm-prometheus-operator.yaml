@@ -49,6 +49,10 @@ spec:
           # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, z scripts/create-oidc-client-secret.sh
           # (apps/monitoring/grafana-oidc.sealed-secret.yaml)
           envFromSecret: grafana-prom-oidc
+          # źródło danych: apps/hubble-logs. Bez trwałego dysku wtyczka pobiera się
+          # przy każdym starcie (reguła egress-grafana-wtyczki w apps/network-policies)
+          plugins:
+            - victoriametrics-logs-datasource 0.36.1
           grafana.ini:
             server:
               root_url: https://prom.ugard.win
