@@ -13,7 +13,6 @@ spec:
     repoURL: https://openebs.github.io/openebs
     targetRevision: 4.6.2
     helm:
-      release-name: openebs
       valuesObject:
         alloy:
           enabled: false

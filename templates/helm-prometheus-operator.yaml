@@ -21,7 +21,6 @@ spec:
     repoURL: https://prometheus-community.github.io/helm-charts
     targetRevision: 75.15.1
     helm:
-      release-name: kube-prometheus-stack
       valuesObject:
         defaultRules:
           create: true

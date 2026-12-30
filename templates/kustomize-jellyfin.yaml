@@ -13,7 +13,6 @@ spec:
       repoURL: https://jellyfin.github.io/jellyfin-helm
       targetRevision: 2.3.0
       helm:
-        release-name: jellyfin
         valueFiles:
           - $values/apps/jellyfin/values.yaml
     - repoURL: {{ .Values.spec.source.repoURL }}

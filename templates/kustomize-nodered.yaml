@@ -13,7 +13,6 @@ spec:
     repoURL: https://schwarzit.github.io/node-red-chart/
     targetRevision: 0.33.1
     helm:
-      release-name: node-red
       valueFiles:
       - $values/apps/node-red/values.yaml
   - repoURL: {{ .Values.spec.source.repoURL }}

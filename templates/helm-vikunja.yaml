@@ -16,7 +16,6 @@ spec:
     targetRevision: 2.6.0
     path: .
     helm:
-      release-name: vikunja
       valuesObject:
         vikunja:
           # chart 2.x domyślnie używa SQLite (z własnym PVC) — bez tego Vikunja

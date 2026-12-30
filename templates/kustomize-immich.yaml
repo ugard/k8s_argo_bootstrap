@@ -16,7 +16,6 @@ spec:
     targetRevision: 0.13.4
     path: .
     helm:
-      release-name: immich
       valueFiles:
       - $values/apps/immich/values.yaml
   - repoURL: {{ .Values.spec.source.repoURL }}

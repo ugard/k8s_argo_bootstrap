@@ -16,7 +16,6 @@ spec:
       repoURL: https://charts.zigbee2mqtt.io
       targetRevision: 2.6.3
       helm:
-        release-name: zigbee2mqtt
         valuesObject:
           statefulset:
             securityContext:

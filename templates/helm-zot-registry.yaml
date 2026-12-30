@@ -13,7 +13,6 @@ spec:
     repoURL: https://zotregistry.dev/helm-charts/
     targetRevision: 0.1.134
     helm:
-      release-name: zot 
       valuesObject:
         service:
           type: ClusterIP

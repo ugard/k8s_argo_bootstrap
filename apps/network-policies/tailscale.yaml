@@ -129,3 +129,11 @@ spec:
   egress:
     - toEntities:
         - cluster
+    # router podsieci: tędy idzie zdalny dostęp do urządzeń w domu; kto może, ustala ACL Tailscale
+    - toCIDR:
+        - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: '1'
+              protocol: TCP
+              endPort: 65535

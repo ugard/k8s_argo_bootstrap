@@ -23,14 +23,12 @@ spec:
       repoURL: https://firefly-iii.github.io/kubernetes
       targetRevision: 1.10.2
       helm:
-        release-name: firefly
         valueFiles:
           - $values/apps/firefly/values.yaml
     - chart: importer
       repoURL: https://firefly-iii.github.io/kubernetes
       targetRevision: 1.6.1
       helm:
-        release-name: firefly-importer
         valueFiles:
           - $values/apps/firefly/values-importer.yaml
     - repoURL: {{ .Values.spec.source.repoURL }}
