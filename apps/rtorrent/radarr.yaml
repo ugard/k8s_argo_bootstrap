@@ -4,6 +4,9 @@ metadata:
   name: radarr
   namespace: rtorrent
 spec:
+  # RWO: stary pod musi zwolnić dyski przed startem nowego
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: radarr
@@ -110,14 +113,8 @@ spec:
       - name: media
         emptyDir: {}
       - name: cache
-        ephemeral:
-          volumeClaimTemplate:
-            spec:
-              accessModes: [ "ReadWriteOnce" ]
-              storageClassName: "rook-ceph-block"
-              resources:
-                requests:
-                  storage: 100Gi
+        persistentVolumeClaim:
+          claimName: radarr-cache
       - name: fuse-device
         hostPath:
           path: /dev/fuse
@@ -172,4 +169,21 @@ spec:
   resources:
     requests:
       storage: 5Gi
+  storageClassName: rook-ceph-block
+---
+# Bufor wysyłki rclone (vfs-cache-mode writes). Stały, żeby po restarcie rclone
+# dokończył wysyłkę; sam się czyści po vfs-cache-max-age. Bez backupu.
+# Po odtworzeniu PVC ustaw na jego PV discard, inaczej Ceph nie odzyska miejsca:
+#   kubectl patch pv <pv> --type merge -p '{"spec":{"mountOptions":["discard"]}}'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: radarr-cache
+  namespace: rtorrent
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
   storageClassName: rook-ceph-block
