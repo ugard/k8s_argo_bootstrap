@@ -1,0 +1,146 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: alert-push-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-push
+  labels:
+    app: alert-push
+spec:
+  replicas: 1
+  # Lista telefonów to plik na PVC, więc dwa pody naraz nie mogą działać.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: alert-push
+  template:
+    metadata:
+      labels:
+        app: alert-push
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alert-push
+          image: registry.ugard.win/alert-push:a1af5875
+          ports:
+            - name: internal
+              containerPort: 8080
+            - name: device
+              containerPort: 8081
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: PUBLIC_URL
+              value: https://alert-push.ugard.win
+            - name: FCM_SERVICE_ACCOUNT_FILE
+              value: /etc/alert-push/service-account.json
+            - name: PAIRING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: alert-push
+                  key: PAIRING_SECRET
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: internal
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: internal
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: fcm
+              mountPath: /etc/alert-push
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: alert-push-data
+        - name: fcm
+          secret:
+            secretName: alert-push
+            items:
+              - key: service-account.json
+                path: service-account.json
+---
+# Tylko dla klastra: /webhook i /metrics nie mają uwierzytelniania.
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-push
+  labels:
+    app: alert-push
+spec:
+  selector:
+    app: alert-push
+  ports:
+    - name: internal
+      port: 80
+      targetPort: internal
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-push-device
+spec:
+  selector:
+    app: alert-push
+  ports:
+    - name: device
+      port: 80
+      targetPort: device
+---
+# Wystawia wyłącznie API telefonu (port 8081, wymaga tokenu).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: alert-push
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare
+spec:
+  ingressClassName: kustomize-traefik
+  rules:
+    - host: alert-push.ugard.win
+      http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend:
+              service:
+                name: alert-push-device
+                port:
+                  name: device
+  tls:
+    - hosts:
+        - alert-push.ugard.win
+      secretName: tls-alert-push

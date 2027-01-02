@@ -1,0 +1,35 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: alert-push
+spec:
+  selector:
+    matchLabels:
+      app: alert-push
+  endpoints:
+    - port: internal
+      interval: 30s
+---
+# Te alerty docierają na telefon drugim kanałem (XMPP).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alert-push
+spec:
+  groups:
+    - name: alert-push
+      rules:
+        - alert: AlertPushNoDevices
+          expr: alert_push_devices == 0 or absent(alert_push_devices)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            headline: "alert-push: brak działającego kanału FCM, otwórz aplikację na telefonie"
+        - alert: AlertPushSendFailing
+          expr: increase(alert_push_sends_total{result="failed"}[15m]) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            headline: "alert-push: wysyłka alertów do FCM kończy się błędami"

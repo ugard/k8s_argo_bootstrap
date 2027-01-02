@@ -123,6 +123,14 @@ spec:
         - ports:
             - port: '9100'
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alert-push
+            app: alert-push
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -141,6 +149,14 @@ spec:
       toPorts:
         - ports:
             - port: '8000'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alert-push
+            app: alert-push
+      toPorts:
+        - ports:
+            - port: '8080'
               protocol: TCP
 ---
 apiVersion: cilium.io/v2

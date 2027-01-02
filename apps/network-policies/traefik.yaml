@@ -49,6 +49,14 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alert-push
+            app: alert-push
+      toPorts:
+        - ports:
+            - port: '8081'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: authelia
             app: authelia
       toPorts:
